@@ -20,6 +20,7 @@
 
 </div>
 
+
 <p id="websiteCheckStatus" class="website-check-status" aria-live="polite"></p>
 
 
@@ -336,6 +337,7 @@
 @vite('resources/js/chart.js')
 <script>
     document.addEventListener('DOMContentLoaded', () => {
+        const pageTasks = window.pageTasks;
         const addPopup = document.getElementById('tambah');
         const editPopup = document.getElementById('edit');
         const editForm = editPopup.querySelector('form');
@@ -550,7 +552,8 @@
                     headers: {
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': websiteCsrfToken
-                    }
+                    },
+                    signal: pageTasks.signal
                 });
                 const result = await readCheckResponse(response);
                 const badge = statusCell.querySelector('.status-online, .status-offline, .status-warning, .status-unchecked');
@@ -578,6 +581,7 @@
                     `${result.nama_website} diperiksa otomatis.` :
                     `${result.nama_website} berhasil diperiksa.`;
             } catch (error) {
+                if (error.name === 'AbortError') return;
                 document.getElementById('websiteCheckStatus').textContent = error.message;
                 startCountdown(row, new Date().toISOString());
             } finally {
@@ -631,7 +635,7 @@
             checkWebsite(button.closest('[data-website-row]'));
         });
 
-        window.setInterval(checkNextDueWebsite, 1000);
+        pageTasks.setInterval(checkNextDueWebsite, 1000);
     });
 </script>
 

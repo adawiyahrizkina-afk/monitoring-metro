@@ -163,6 +163,7 @@
     const chartHistoryLimit = 16;
     const monitoringIntervalSeconds = @json($monitoringIntervalSeconds);
     const monitoringIntervalMilliseconds = monitoringIntervalSeconds * 1000;
+    const pageTasks = window.pageTasks;
     let isChecking = false;
     let refreshTimer = null;
     let currentPage = 1;
@@ -352,7 +353,8 @@
                 headers: {
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': @json(csrf_token())
-                }
+                },
+                signal: pageTasks.signal
             });
             const result = await readCheckResponse(response);
             statusCell.textContent = result.status;
@@ -371,6 +373,7 @@
             renderWebsiteRows();
             realtimeStatus.textContent = `${result.nama_website} diperiksa pada ${formatCheckTime(result.last_checked_at)}.`;
         } catch (error) {
+            if (error.name === 'AbortError') return;
             statusCell.textContent = 'Gagal diperiksa';
             realtimeStatus.textContent = error.message;
         } finally {
@@ -414,7 +417,8 @@
                 headers: {
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': @json(csrf_token())
-                }
+                },
+                signal: pageTasks.signal
             });
             const data = await readCheckResponse(response);
             data.websites.forEach(updateWebsiteResult);
@@ -422,6 +426,7 @@
             if (chartSelect.value) updateChart(chartSelect.value);
             realtimeStatus.textContent = `Pembaruan terakhir ${formatCheckTime(data.checked_at)}. Pengecekan otomatis setiap ${formatMonitoringInterval()}.`;
         } catch (error) {
+            if (error.name === 'AbortError') return;
             realtimeStatus.textContent = error.message;
         } finally {
             isChecking = false;
@@ -450,8 +455,8 @@
     }
 
     function scheduleNextRefresh() {
-        window.clearInterval(refreshTimer);
-        if (!document.hidden) refreshTimer = window.setInterval(refreshMonitoring, monitoringIntervalMilliseconds);
+        pageTasks.clearInterval(refreshTimer);
+        if (!document.hidden) refreshTimer = pageTasks.setInterval(refreshMonitoring, monitoringIntervalMilliseconds);
     }
 
     realtimeForm.addEventListener('submit', (event) => {
@@ -460,7 +465,7 @@
     });
 
     document.addEventListener('visibilitychange', () => {
-        window.clearInterval(refreshTimer);
+        pageTasks.clearInterval(refreshTimer);
         if (document.hidden) return;
         refreshMonitoring();
         scheduleNextRefresh();

@@ -120,6 +120,83 @@
         </div>
     </aside>
 
+    <script>
+        window.pageTasks = (() => {
+            let requestController = new AbortController();
+            let suspended = false;
+            const intervals = new Set();
+
+            function startInterval(task) {
+                task.id = window.setInterval(task.callback, task.delay);
+            }
+
+            function suspend() {
+                if (suspended) return;
+
+                suspended = true;
+                requestController.abort();
+                intervals.forEach((task) => {
+                    window.clearInterval(task.id);
+                    task.id = null;
+                });
+            }
+
+            function resume() {
+                if (!suspended) return;
+
+                requestController = new AbortController();
+                suspended = false;
+                intervals.forEach(startInterval);
+            }
+
+            window.addEventListener('pagehide', suspend);
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) resume();
+            });
+
+            return {
+                stop: suspend,
+                get signal() {
+                    return requestController.signal;
+                },
+                setInterval(callback, delay) {
+                    const task = { callback, delay, id: null };
+                    intervals.add(task);
+                    if (!suspended) startInterval(task);
+                    return task;
+                },
+                clearInterval(task) {
+                    if (!task) return;
+                    if (task.id !== null) window.clearInterval(task.id);
+                    intervals.delete(task);
+                }
+            };
+        })();
+
+        document.addEventListener('click', (event) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+            const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+            if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+
+            const target = new URL(link.href, window.location.href);
+            if (target.origin !== window.location.origin) return;
+            if (target.pathname === window.location.pathname &&
+                target.search === window.location.search &&
+                target.hash !== window.location.hash) return;
+
+            window.pageTasks.stop();
+        });
+
+        document.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) return;
+
+            const form = event.target;
+            if (form instanceof HTMLFormElement && (!form.target || form.target === '_self')) {
+                window.pageTasks.stop();
+            }
+        });
+    </script>
 
     <!-- ISI HALAMAN -->
     <main class="main">
