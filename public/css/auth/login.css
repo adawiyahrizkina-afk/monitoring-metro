@@ -1,6 +1,6 @@
 :root {
     --biru: #0d1282;
-    --biru-light: #647FBC;
+    --biru-light: #647fbc;
     --putih: #eeeded;
     --kuning: #f0de36;
     --merah: #d71313;
@@ -30,7 +30,7 @@ body {
 
 /* Bagian parent */
 
-.parent{
+.parent {
     display: flex;
     position: relative;
 }
@@ -82,11 +82,6 @@ body {
     cursor: pointer;
 }
 
-.register-text {
-    padding: 10px 0;
-    align-items: center;
-}
-
 label {
     display: block;
     margin-bottom: 7px;
@@ -99,6 +94,23 @@ input {
     border: 1px solid #ccc;
     border-radius: 7px;
     margin-bottom: 18px;
+}
+
+.captcha {
+    display: flex;
+    align-items: center;
+}
+
+.captcha img {
+    width: 100%;
+    height: 50px;
+    background: cyan;
+    border-radius: 10px;
+}
+
+.captcha svg{
+    padding-inline: 5px;
+    width: 15%;
 }
 
 button {
