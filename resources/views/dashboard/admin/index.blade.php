@@ -346,10 +346,7 @@
 
     </section>
 
-    <footer>
-        © {{ date('Y') }} Pemerintah Kota Metro |
-        Sistem Monitoring Website
-    </footer>
+    
 </section>
 
 <section id="daftar_website">

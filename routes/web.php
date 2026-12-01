@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\WebsiteController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\AkunController;
 use App\Models\MonitoringLog;
 use App\Models\Website;
 use App\Services\MonitoringLogCleanup;
@@ -149,6 +150,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/pengaturan', [SettingsController::class, 'update'])
         ->name('pengaturan.update');
 
+    // AKUN
+    Route::get('/admin/akun', [AkunController::class, 'index'])
+        ->name('akun.index');
+
+    Route::post('/admin/akun', [AkunController::class, 'create'])
+        ->name('akun.create');
 
     // HAPUS WEBSITE
     Route::delete('/admin/website/{website}', [WebsiteController::class, 'destroy'])
