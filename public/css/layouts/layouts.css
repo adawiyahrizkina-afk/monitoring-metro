@@ -165,7 +165,7 @@ body {
 ========================================================= */
 
 .main {
-    margin-left: 280px;
+    width: calc(100% - 280px);
     min-height: 100vh;
     padding: 40px;
 
@@ -1696,7 +1696,7 @@ button,
 }
 
 .sidebar.collapsed + .main {
-    margin-left: 75px !important;
+    /* margin-left: 75px !important; */
     width: calc(100% - 75px) !important;
 }
 
@@ -1762,7 +1762,7 @@ button,
         min-width: 280px;
     }
     .main {
-        margin-left: 280px;
+        /* margin-left: 280px; */
         width: calc(100% - 280px);
     }
 
@@ -1788,7 +1788,7 @@ button,
         min-width: 220px;
     }
     .main {
-        margin-left: 220px;
+        /* margin-left: 220px; */
         width: calc(100% - 220px);
         padding: 25px;
     }
@@ -1853,7 +1853,7 @@ button,
     }
 
     .main {
-        margin-left: 75px !important;
+        /* margin-left: 75px !important; */
         width: calc(100% - 75px) !important;
         padding: 0 !important;
     }
@@ -1957,7 +1957,7 @@ button,
     }
 
     .main {
-        margin-left: 60px !important;
+        /* margin-left: 60px !important; */
         width: calc(100% - 60px) !important;
         min-width: 0 !important;
         max-width: 100% !important;
@@ -2166,7 +2166,7 @@ button,
     }
 
     .main {
-        margin-left: 55px !important;
+        /* margin-left: 55px !important; */
         width: calc(100% - 55px) !important;
     }
 
