@@ -216,6 +216,10 @@
 
         @yield('content')
 
+        <footer>
+        © {{ date('Y') }} Pemerintah Kota Metro |
+        Sistem Monitoring Website
+    </footer>
     </main>
 
     <script>

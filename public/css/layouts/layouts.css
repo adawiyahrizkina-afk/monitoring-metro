@@ -1500,7 +1500,7 @@ td {
 }
 
 /* Isi halaman ikut bergeser */
-.sidebar.collapsed + .main {
+.sidebar.collapsed ~ .main {
     margin-left: 75px;
 }
 
@@ -1695,7 +1695,7 @@ button,
     min-width: 75px !important;
 }
 
-.sidebar.collapsed + .main {
+.sidebar.collapsed ~ .main {
     margin-left: 75px !important;
     width: calc(100% - 75px) !important;
 }
@@ -1819,18 +1819,18 @@ button,
 ========================= */
 @media (min-width: 601px) and (max-width: 900px) {
     .sidebar {
-        width: 75px !important;
-        min-width: 75px !important;
+        width: 220px;
+        min-width: 220px;
         padding: 15px 10px !important;
     }
 
-    .sidebar .logo h2,
-    .sidebar .logo p,
-    .sidebar .menu-title {
+    .sidebar.collapsed .logo h2,
+    .sidebar.collapsed .logo p,
+    .sidebar.collapsed .menu-title {
         display: none !important;
     }
 
-    .sidebar .logo {
+    .sidebar.collapsed .logo {
         padding-top: 45px !important;
         text-align: center;
     }
@@ -1841,7 +1841,7 @@ button,
         height: 45px !important;
     }
 
-    .sidebar .menu a {
+    .sidebar.collapsed .menu a {
         width: 45px !important;
         height: 45px !important;
         padding: 0 !important;
@@ -1853,8 +1853,8 @@ button,
     }
 
     .main {
-        margin-left: 75px !important;
-        width: calc(100% - 75px) !important;
+        margin-left: 220px !important;
+        width: calc(100% - 220px) !important;
         padding: 0 !important;
     }
 
