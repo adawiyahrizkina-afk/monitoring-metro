@@ -9,13 +9,17 @@
         <h1>Monitoring Website</h1>
         <p>Pantau kondisi website Pemerintah Kota Metro.</p>
     </div>
-    <form action="{{ route('monitoring.realtime') }}" method="POST" id="realtimeCheckForm">
-        @csrf
-        <button type="submit" class="btn" id="realtimeCheckButton">Cek sekarang</button>
-    </form>
+    @if (auth()->user()->canManageWebsites())
+        <form action="{{ route('monitoring.realtime') }}" method="POST" id="realtimeCheckForm">
+            @csrf
+            <button type="submit" class="btn" id="realtimeCheckButton">Cek sekarang</button>
+        </form>
+    @endif
 </div>
 
-<p class="realtime-status" id="realtimeStatus" aria-live="polite">Pengecekan otomatis aktif. Memeriksa website...</p>
+<p class="realtime-status" id="realtimeStatus" aria-live="polite">
+    {{ auth()->user()->canManageWebsites() ? 'Pengecekan otomatis aktif. Memeriksa website...' : 'Status berdasarkan pemeriksaan terakhir.' }}
+</p>
 
 <section class="monitoring-panel monitoring-chart-panel" aria-labelledby="historyTitle">
     <div class="monitoring-panel-heading">
@@ -98,7 +102,7 @@
                     data-website-url="{{ $website->url }}"
                     data-check-url="{{ route('website.check', $website) }}"
                     tabindex="0"
-                    aria-label="Pilih {{ $website->nama_website }} untuk melihat riwayat dan memeriksa status">
+                    aria-label="Pilih {{ $website->nama_website }} untuk melihat riwayat{{ auth()->user()->canManageWebsites() ? ' dan memeriksa status' : '' }}">
                     <td>
                         <strong>{{ $website->nama_website }}</strong>
                         <span>{{ $website->instansi }}</span>
@@ -109,7 +113,9 @@
                     </td>
                     <td data-field="checked-at">{{ $website->last_checked_at?->format('d/m/Y H:i:s') ?? '-' }}</td>
                     <td>
+                        @if (auth()->user()->canManageWebsites())
                         <button type="button" class="btn btn-sm btn-primary" data-check-website>Periksa</button>
+                        @endif
                         <a href="{{ route('riwayat.website', $website) }}" class="detail" style="text-decoration: none;">Detail</a>
                     </td>
                 </tr>
@@ -158,6 +164,7 @@
     const realtimeForm = document.getElementById('realtimeCheckForm');
     const realtimeButton = document.getElementById('realtimeCheckButton');
     const realtimeStatus = document.getElementById('realtimeStatus');
+    const canManageWebsites = @json(auth()->user()->canManageWebsites());
     const originalOptions = Array.from(chartSelect.options).map((option) => option.cloneNode(true));
     const chartHistoryLimit = 16;
     const monitoringIntervalSeconds = @json($monitoringIntervalSeconds);
@@ -458,17 +465,19 @@
         if (!document.hidden) refreshTimer = pageTasks.setInterval(refreshMonitoring, monitoringIntervalMilliseconds);
     }
 
-    realtimeForm.addEventListener('submit', (event) => {
-        event.preventDefault();
-        refreshMonitoring();
-    });
+    if (canManageWebsites) {
+        realtimeForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            refreshMonitoring();
+        });
 
-    document.addEventListener('visibilitychange', () => {
-        pageTasks.clearInterval(refreshTimer);
-        if (document.hidden) return;
-        refreshMonitoring();
-        scheduleNextRefresh();
-    });
+        document.addEventListener('visibilitychange', () => {
+            pageTasks.clearInterval(refreshTimer);
+            if (document.hidden) return;
+            refreshMonitoring();
+            scheduleNextRefresh();
+        });
+    }
 
     chartSearch.addEventListener('input', filterChartOptions);
     chartSelect.addEventListener('change', () => updateChart(chartSelect.value));
@@ -517,8 +526,10 @@
 
     renderWebsiteRows();
     if (chartSelect.value) updateChart(chartSelect.value);
-    refreshMonitoring();
-    scheduleNextRefresh();
+    if (canManageWebsites) {
+        refreshMonitoring();
+        scheduleNextRefresh();
+    }
     });
 </script>
 

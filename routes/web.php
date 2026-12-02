@@ -46,34 +46,42 @@ Route::middleware('auth')->group(function () {
 
     // TAMBAH WEBSITE
     Route::get('/admin/website/create', [WebsiteController::class, 'create'])
+        ->middleware('role:admin,kabid')
         ->name('website.create');
 
     // EDIT WEBSITE
     Route::get('/admin/website/{website}/edit', [WebsiteController::class, 'edit'])
+        ->middleware('role:admin,kabid')
         ->name('website.edit');
 
     Route::put('/admin/website/{website}', [WebsiteController::class, 'update'])
+        ->middleware('role:admin,kabid')
         ->name('website.update');
 
 
     // SIMPAN WEBSITE
     Route::post('/admin/website', [WebsiteController::class, 'store'])
+        ->middleware('role:admin,kabid')
         ->name('website.store');
 
     Route::post('/admin/website/import', [WebsiteController::class, 'import'])
+        ->middleware('role:admin,kabid')
         ->name('website.import');
 
 
     // CEK SATU WEBSITE
     Route::post('/admin/website/{website}/check', [MonitoringController::class, 'check'])
+        ->middleware('role:admin,kabid')
         ->name('website.check');
 
 
     // CEK SEMUA WEBSITE
     Route::post('/admin/websites/check-all', [MonitoringController::class, 'checkAll'])
+        ->middleware('role:admin,kabid')
         ->name('website.check.all');
 
     Route::post('/admin/monitoring/realtime', [MonitoringController::class, 'checkAllRealtime'])
+        ->middleware('role:admin,kabid')
         ->name('monitoring.realtime');
 
 
@@ -145,24 +153,30 @@ Route::middleware('auth')->group(function () {
 
     // PENGATURAN
     Route::get('/admin/pengaturan', [SettingsController::class, 'index'])
+        ->middleware('role:admin,kabid')
         ->name('pengaturan.index');
 
     Route::post('/admin/pengaturan', [SettingsController::class, 'update'])
+        ->middleware('role:admin,kabid')
         ->name('pengaturan.update');
 
     // AKUN
     Route::get('/admin/akun', [AkunController::class, 'index'])
+        ->middleware('role:admin')
         ->name('akun.index');
 
     Route::post('/admin/akun', [AkunController::class, 'create'])
+        ->middleware('role:admin')
         ->name('akun.create');
 
     // HAPUS WEBSITE
     Route::delete('/admin/website/{website}', [WebsiteController::class, 'destroy'])
+        ->middleware('role:admin,kabid')
         ->name('website.destroy');
 
     // HAPUS SEMUA LOG MONITORING
     Route::delete('/admin/riwayat', [MonitoringController::class, 'destroyAllLogs'])
+        ->middleware('role:admin,kabid')
         ->name('riwayat.destroy');
 
     // LOGOUT

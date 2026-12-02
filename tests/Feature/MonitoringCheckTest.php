@@ -24,6 +24,7 @@ class MonitoringCheckTest extends TestCase
             'name' => 'Admin',
             'email' => 'admin@example.test',
             'password' => 'password',
+            'role' => 'admin',
         ]))->postJson(route('website.check', $website));
 
         $response->assertOk()
@@ -50,6 +51,7 @@ class MonitoringCheckTest extends TestCase
             'name' => 'Admin',
             'email' => 'admin@example.test',
             'password' => 'password',
+            'role' => 'admin',
         ]))->postJson(route('monitoring.realtime'));
 
         $response->assertOk()

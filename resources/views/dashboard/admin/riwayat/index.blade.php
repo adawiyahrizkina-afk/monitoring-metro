@@ -29,11 +29,13 @@
                 <a href="{{ route('riwayat.index') }}" class="btn">Reset</a>
                 @endif
             </form>
-            <form action="{{ route('riwayat.destroy') }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus semua log?');" style="max-width: 100%;">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="delete" style="width: auto;">Hapus semua log</button>
-            </form>
+            @if (auth()->user()->canManageWebsites())
+                <form action="{{ route('riwayat.destroy') }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus semua log?');" style="max-width: 100%;">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="delete" style="width: auto;">Hapus semua log</button>
+                </form>
+            @endif
         </div>
     </div>
 </div>

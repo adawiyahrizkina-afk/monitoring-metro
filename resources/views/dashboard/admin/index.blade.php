@@ -32,8 +32,8 @@
                 <p>Pantau kondisi website dan aplikasi Pemerintah Kota Metro.</p>
             </div>
 
+            @if (auth()->user()->canManageWebsites())
             <div class="header-buttons">
-
                 <form
                     action="{{ route('website.check.all') }}"
                     method="POST"
@@ -47,8 +47,8 @@
                 <button class="btn btn-add" onclick="tambah()">
                     ＋ Tambah Website
                 </button>
-
             </div>
+            @endif
         </div>
 
         <!-- ALERT -->
@@ -142,7 +142,9 @@
                             <th>STATUS</th>
                             <th>RESPONS (DETIK)</th>
                             <th>TERAKHIR DICEK</th>
+                            @if (auth()->user()->canManageWebsites())
                             <th>AKSI</th>
+                            @endif
                         </tr>
                     </thead>
 
@@ -209,6 +211,7 @@
                                 @endif
                             </td>
 
+                            @if (auth()->user()->canManageWebsites())
                             <td>
                                 <form
                                     action="{{ route('website.check', $website->id) }}"
@@ -218,12 +221,13 @@
                                     <button type="submit" class="btn-action">Cek</button>
                                 </form>
                             </td>
+                            @endif
                         </tr>
 
                         @empty
 
                         <tr>
-                            <td colspan="8" style="text-align:center;">
+                            <td colspan="{{ auth()->user()->canManageWebsites() ? 8 : 7 }}" style="text-align:center;">
                                 Belum ada website yang terdaftar.
                             </td>
                         </tr>
@@ -235,6 +239,7 @@
 
             </div>
             <div style="top: 20%; left: 20px; right: 20px; max-width: inherit; margin: 0; text-align: center;">
+                @if (auth()->user()->canManageWebsites())
                 <div class="pop-up" id="tambah" aria-labelledby="tambahWebsiteTitle" aria-hidden="true">
 
                     <h1 id="tambahWebsiteTitle">Tambah Website</h1>
@@ -341,6 +346,7 @@
                         </button>
                     </form>
                 </div>
+                @endif
             </div>
         </div>
 
@@ -399,7 +405,7 @@
         tutupPopup(document.getElementById('tambah'));
     }
 
-    @if($errors->any())
+    @if(auth()->user()->canManageWebsites() && $errors->any())
         bukaPopup(document.getElementById('tambah'));
     @endif
 </script>

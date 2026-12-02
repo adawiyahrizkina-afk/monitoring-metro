@@ -26,9 +26,11 @@
 
 <div class="card" style="position: relative; max-width: 100%;">
 
+    @if (auth()->user()->canManageWebsites())
     <button type="button" class="btn" data-open-add-website>
         + Tambah Website
     </button>
+    @endif
 
     <input
         type="text"
@@ -48,7 +50,9 @@
                 <th>URL</th>
                 <th>Grafik</th>
                 <th>Status</th>
+                @if (auth()->user()->canManageWebsites())
                 <th style="text-align: center;">Interaksi</th>
+                @endif
             </tr>
 
         </thead>
@@ -132,6 +136,7 @@
 
                 </td>
 
+                @if (auth()->user()->canManageWebsites())
                 <td class="button">
                     <button type="button" class="edit" data-edit-website>Edit</button>
                     <form action="{{ route('website.destroy', $website) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus website ini? Riwayat monitoringnya juga akan terhapus.');">
@@ -143,6 +148,7 @@
                         <button type="button" class="btn-action btn" data-check-website>Cek</button>
                     </div>
                 </td>
+                @endif
 
             </tr>
 
@@ -150,7 +156,7 @@
 
             <tr>
 
-                <td colspan="6" style="text-align:center;">
+                <td colspan="{{ auth()->user()->canManageWebsites() ? 6 : 5 }}" style="text-align:center;">
                     Belum ada website yang terdaftar.
                 </td>
 
@@ -162,6 +168,7 @@
         </table>
     </div>
 
+    @if (auth()->user()->canManageWebsites())
     <div class="pop-up" id="tambah" aria-labelledby="tambahWebsiteTitle" aria-hidden="true">
 
         <h1 id="tambahWebsiteTitle">Tambah Website</h1>
@@ -331,6 +338,7 @@
             </div>
         </form>
     </div>
+    @endif
 </div>
 
 
@@ -338,6 +346,8 @@
 <script>
     document.addEventListener('DOMContentLoaded', () => {
         const pageTasks = window.pageTasks;
+        const canManageWebsites = @json(auth()->user()->canManageWebsites());
+        if (canManageWebsites) {
         const addPopup = document.getElementById('tambah');
         const editPopup = document.getElementById('edit');
         const editForm = editPopup.querySelector('form');
@@ -417,6 +427,7 @@
             } else {
                 openPopup(addPopup);
             }
+        }
         }
 
         const websiteHistory = @json($chartHistory ?? []);
@@ -511,6 +522,7 @@
             chartCanvases.forEach(createMiniChart);
         }
 
+        if (canManageWebsites) {
         function updateCountdown(row) {
             const button = row.querySelector('[data-check-website]');
             const timer = row.querySelector('[data-recheck-timer]');
@@ -636,6 +648,7 @@
         });
 
         pageTasks.setInterval(checkNextDueWebsite, 1000);
+        }
     });
 </script>
 

@@ -33,6 +33,7 @@ class WebsiteHistoryLoadingTest extends TestCase
             'name' => 'Admin',
             'email' => 'admin@example.test',
             'password' => 'password',
+            'role' => 'admin',
         ]);
 
         foreach (range(1, 3) as $number) {
