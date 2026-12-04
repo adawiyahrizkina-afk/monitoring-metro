@@ -15,6 +15,7 @@
         "parcel": "^2.6.2"
     },
     "dependencies": {
+        "@hotwired/turbo": "^8.0.12",
         "@cubejs-client/core": "^0.31.0",
         "chart.js": "^4.0.0"
     }

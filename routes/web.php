@@ -9,7 +9,6 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\AkunController;
 use App\Models\MonitoringLog;
 use App\Models\Website;
-use App\Services\MonitoringLogCleanup;
 use Illuminate\Http\Request;
 
 
@@ -24,6 +23,12 @@ Route::get('/', [AdminController::class, 'login'])
 
 Route::post('/admin/login', [AdminController::class, 'authenticate'])
     ->name('login.process');
+
+Route::get('/captcha', [AdminController::class, 'captcha'])
+    ->name('captcha.generate');
+
+Route::get('/captcha/refresh', [AdminController::class, 'captcha'])
+    ->name('captcha.refresh');
 
 
 /*
@@ -90,8 +95,6 @@ Route::middleware('auth')->group(function () {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
         ]);
-
-        app(MonitoringLogCleanup::class)->handle();
 
         $search = $validated['search'] ?? '';
         $latestIncidentAt = MonitoringLog::query()

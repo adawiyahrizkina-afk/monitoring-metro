@@ -71,6 +71,7 @@
 </section>
 
 <script>
+    (() => {
     const buatakunbtn = document.getElementById('buat-akun-btn');
     const buatakun = document.getElementById('buat-akun');
 
@@ -81,6 +82,7 @@
     @if ($errors->any())
         buatakun.style.display = 'block';
     @endif
+    })();
 </script>
 
 @endsection

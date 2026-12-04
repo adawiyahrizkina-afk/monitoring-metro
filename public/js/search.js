@@ -1,3 +1,4 @@
+(() => {
 const search = document.getElementById("searchWebsite");
 
 if (search) {
@@ -37,3 +38,4 @@ if (checkAllForm && checkAllButton) {
         checkAllButton.textContent = "Sedang mengecek...";
     });
 }
+})();

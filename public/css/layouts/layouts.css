@@ -2230,6 +2230,54 @@ button,
    FIX: TABEL BISA DIGESER (SCROLL HORIZONTAL) DI HP/TABLET
 ========================================================= */
 
+.check-all-progress {
+    position: fixed;
+    z-index: 10000;
+    right: 20px;
+    bottom: 20px;
+    width: min(420px, calc(100vw - 32px));
+    max-height: min(60vh, 500px);
+    padding: 18px;
+    border: 1px solid #d5e5de;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    color: #17324d;
+    overflow-y: auto;
+}
+
+.check-all-progress[hidden] {
+    display: none;
+}
+
+.check-all-progress-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.check-all-progress progress {
+    display: block;
+    width: 100%;
+    height: 12px;
+    margin: 14px 0 10px;
+    accent-color: #168c68;
+}
+
+.check-all-progress p {
+    margin: 6px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.check-all-progress[data-state="error"] {
+    border-color: #c83b3b;
+}
+
+.check-all-progress button {
+    margin-top: 12px;
+}
+
 /* Card/container jangan memotong tabel */
 .card,
 .website-container,

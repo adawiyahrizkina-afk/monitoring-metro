@@ -5,11 +5,91 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">\
     <title>@yield('title', 'Monitoring Website Kota Metro')</title>
-    <link rel="stylesheet" href="/css/layouts/layouts.css">
-    <link rel="shortcut icon" href="/images/logokomet.png?v=2" type="image/x-icon">
+    <link rel="stylesheet" href="/css/dashboard/admin/indexm.css" data-turbo-track="reload">
+    <link rel="stylesheet" href="/css/layouts/layouts.css" data-turbo-track="reload">
+    <link rel="shortcut icon" href="/images/logokomet.png?v=2" type="image/x-icon" data-turbo-track="reload">
+    @vite('resources/js/app.js')
+    <script>
+        window.pageTasks = (() => {
+            let requestController = new AbortController();
+            let suspended = false;
+            const intervals = new Set();
+
+            function startInterval(task) {
+                task.id = window.setInterval(task.callback, task.delay);
+            }
+
+            function suspend() {
+                if (suspended) return;
+
+                suspended = true;
+                requestController.abort();
+                intervals.forEach((task) => {
+                    window.clearInterval(task.id);
+                    task.id = null;
+                });
+            }
+
+            function resume() {
+                if (!suspended) return;
+
+                requestController = new AbortController();
+                suspended = false;
+                intervals.forEach(startInterval);
+            }
+
+            function resetForNavigation() {
+                requestController.abort();
+                intervals.forEach((task) => window.clearInterval(task.id));
+                intervals.clear();
+                requestController = new AbortController();
+                suspended = false;
+            }
+
+            window.addEventListener('pagehide', suspend);
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) resume();
+            });
+
+            return {
+                stop: suspend,
+                resume,
+                resetForNavigation,
+                get signal() {
+                    return requestController.signal;
+                },
+                setInterval(callback, delay) {
+                    const task = {
+                        callback,
+                        delay,
+                        id: null
+                    };
+                    intervals.add(task);
+                    if (!suspended) startInterval(task);
+                    return task;
+                },
+                clearInterval(task) {
+                    if (!task) return;
+                    if (task.id !== null) window.clearInterval(task.id);
+                    intervals.delete(task);
+                }
+            };
+        })();
+    </script>
 </head>
 
 <body>
+
+    <section id="checkAllProgress" class="check-all-progress" data-turbo-permanent hidden aria-live="polite">
+        <div class="check-all-progress-heading">
+            <strong>Pengecekan Website</strong>
+            <span data-progress-percent>0%</span>
+        </div>
+        <progress id="checkAllProgressBar" max="100" value="0">0%</progress>
+        <p id="checkAllProgressMessage">Menunggu pengecekan...</p>
+        <p id="checkAllProgressDetail"></p>
+        <button id="checkAllProgressClose" type="button" hidden>Tutup</button>
+    </section>
 
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
@@ -133,88 +213,6 @@
         </div>
     </aside>
 
-    <script>
-        window.pageTasks = (() => {
-            let requestController = new AbortController();
-            let suspended = false;
-            const intervals = new Set();
-
-            function startInterval(task) {
-                task.id = window.setInterval(task.callback, task.delay);
-            }
-
-            function suspend() {
-                if (suspended) return;
-
-                suspended = true;
-                requestController.abort();
-                intervals.forEach((task) => {
-                    window.clearInterval(task.id);
-                    task.id = null;
-                });
-            }
-
-            function resume() {
-                if (!suspended) return;
-
-                requestController = new AbortController();
-                suspended = false;
-                intervals.forEach(startInterval);
-            }
-
-            window.addEventListener('pagehide', suspend);
-            window.addEventListener('pageshow', (event) => {
-                if (event.persisted) resume();
-            });
-
-            return {
-                stop: suspend,
-                get signal() {
-                    return requestController.signal;
-                },
-                setInterval(callback, delay) {
-                    const task = {
-                        callback,
-                        delay,
-                        id: null
-                    };
-                    intervals.add(task);
-                    if (!suspended) startInterval(task);
-                    return task;
-                },
-                clearInterval(task) {
-                    if (!task) return;
-                    if (task.id !== null) window.clearInterval(task.id);
-                    intervals.delete(task);
-                }
-            };
-        })();
-
-        document.addEventListener('click', (event) => {
-            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
-            const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-            if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
-
-            const target = new URL(link.href, window.location.href);
-            if (target.origin !== window.location.origin) return;
-            if (target.pathname === window.location.pathname &&
-                target.search === window.location.search &&
-                target.hash !== window.location.hash) return;
-
-            window.pageTasks.stop();
-        });
-
-        document.addEventListener('submit', (event) => {
-            if (event.defaultPrevented) return;
-
-            const form = event.target;
-            if (form instanceof HTMLFormElement && (!form.target || form.target === '_self')) {
-                window.pageTasks.stop();
-            }
-        });
-    </script>
-
     <!-- ISI HALAMAN -->
     <main class="main">
 
@@ -259,7 +257,7 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', function() {
+        function restoreSidebar() {
             const sidebar = document.getElementById('sidebar');
             const sdbaroff = document.getElementById('sidebar_off');
             const sdbaron = document.getElementById('sidebar_on');
@@ -277,7 +275,9 @@
                 if (sdbaroff) sdbaroff.style.display = 'flex';
                 if (sdbaron) sdbaron.style.display = 'none';
             }
-        });
+        }
+
+        restoreSidebar();
     </script>
 
 </body>

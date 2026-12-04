@@ -10,7 +10,7 @@
         <p>Pantau kondisi website Pemerintah Kota Metro.</p>
     </div>
     @if (auth()->user()->canManageWebsites())
-        <form action="{{ route('monitoring.realtime') }}" method="POST" id="realtimeCheckForm">
+        <form action="{{ route('monitoring.realtime') }}" method="POST" id="realtimeCheckForm" data-turbo="false">
             @csrf
             <button type="submit" class="btn" id="realtimeCheckButton">Cek sekarang</button>
         </form>
@@ -145,7 +145,13 @@
 @vite('resources/js/chart.js')
 
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    (() => {
+    let initialized = false;
+
+    function initializeMonitoringPage() {
+        if (initialized) return;
+        initialized = true;
+
     const historyByWebsite = @json($chartHistory ?? []);
     const chartSelect = document.getElementById('chartWebsiteSelect');
     const chartSearch = document.getElementById('chartWebsiteSearch');
@@ -476,7 +482,7 @@
             if (document.hidden) return;
             refreshMonitoring();
             scheduleNextRefresh();
-        });
+        }, { signal: pageTasks.signal });
     }
 
     chartSearch.addEventListener('input', filterChartOptions);
@@ -530,7 +536,13 @@
         refreshMonitoring();
         scheduleNextRefresh();
     }
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeMonitoringPage, { once: true });
+    }
+    document.addEventListener('turbo:load', initializeMonitoringPage, { once: true });
+    })();
 </script>
 
 @endsection

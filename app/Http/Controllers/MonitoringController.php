@@ -16,7 +16,9 @@ class MonitoringController extends Controller
      */
     public function check(\Illuminate\Http\Request $request, Website $website)
     {
-        app(MonitoringLogCleanup::class)->handle();
+        if ($request->header('X-Monitoring-Batch') !== 'true') {
+            app(MonitoringLogCleanup::class)->handle();
+        }
         $this->checkWebsite($website);
 
         if ($request->expectsJson()) {

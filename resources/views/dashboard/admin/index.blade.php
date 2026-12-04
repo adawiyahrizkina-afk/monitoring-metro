@@ -37,7 +37,11 @@
                 <form
                     action="{{ route('website.check.all') }}"
                     method="POST"
-                    id="checkAllForm">
+                    id="checkAllForm"
+                    data-turbo="false"
+                    data-check-url-template="{{ route('website.check', ['website' => '__WEBSITE_ID__']) }}"
+                    data-csrf-token="{{ csrf_token() }}"
+                    data-websites="{{ $websites->where('monitoring_aktif', true)->map(fn ($website) => ['id' => $website->id, 'name' => $website->nama_website])->values()->toJson() }}">
                     @csrf
                     <button type="submit" class="btn btn-check-all" id="checkAllButton">
                         ✓ Cek Semua Website
@@ -361,6 +365,7 @@
 <!-- SEARCH -->
 <script src="/js/search.js"></script>
 <script>
+    (() => {
     let popupCloseTimer;
 
     function bukaPopup(popup) {
@@ -397,16 +402,17 @@
         popupCloseTimer = window.setTimeout(selesaiMenutup, 250);
     }
 
-    function tambah() {
+    window.tambah = function() {
         bukaPopup(document.getElementById('tambah'));
-    }
+    };
 
-    function batal() {
+    window.batal = function() {
         tutupPopup(document.getElementById('tambah'));
-    }
+    };
 
     @if(auth()->user()->canManageWebsites() && $errors->any())
         bukaPopup(document.getElementById('tambah'));
     @endif
+    })();
 </script>
 @endsection

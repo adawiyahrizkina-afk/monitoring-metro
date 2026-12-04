@@ -139,7 +139,7 @@
                 @if (auth()->user()->canManageWebsites())
                 <td class="button">
                     <button type="button" class="edit" data-edit-website>Edit</button>
-                    <form action="{{ route('website.destroy', $website) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus website ini? Riwayat monitoringnya juga akan terhapus.');">
+                    <form action="{{ route('website.destroy', $website) }}" method="POST" data-turbo-confirm="Yakin ingin menghapus website ini? Riwayat monitoringnya juga akan terhapus.">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="delete">Hapus</button>
@@ -344,7 +344,13 @@
 
 @vite('resources/js/chart.js')
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    (() => {
+    let initialized = false;
+
+    function initializeWebsitePage() {
+        if (initialized) return;
+        initialized = true;
+
         const pageTasks = window.pageTasks;
         const canManageWebsites = @json(auth()->user()->canManageWebsites());
         if (canManageWebsites) {
@@ -649,7 +655,13 @@
 
         pageTasks.setInterval(checkNextDueWebsite, 1000);
         }
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeWebsitePage, { once: true });
+    }
+    document.addEventListener('turbo:load', initializeWebsitePage, { once: true });
+    })();
 </script>
 
 <script src="/js/search.js"></script>

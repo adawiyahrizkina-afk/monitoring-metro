@@ -30,7 +30,7 @@
                 @endif
             </form>
             @if (auth()->user()->canManageWebsites())
-                <form action="{{ route('riwayat.destroy') }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus semua log?');" style="max-width: 100%;">
+                <form action="{{ route('riwayat.destroy') }}" method="POST" data-turbo-confirm="Yakin ingin menghapus semua log?" style="max-width: 100%;">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="delete" style="width: auto;">Hapus semua log</button>
