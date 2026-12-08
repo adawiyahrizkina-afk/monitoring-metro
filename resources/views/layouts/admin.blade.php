@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">\
     <title>@yield('title', 'Monitoring Website Kota Metro')</title>
-    <link rel="stylesheet" href="/css/dashboard/admin/indexm.css" data-turbo-track="reload">
+    <link rel="stylesheet" href="/css/dashboard/admin/index.css" data-turbo-track="reload">
     <link rel="stylesheet" href="/css/layouts/layouts.css" data-turbo-track="reload">
     <link rel="shortcut icon" href="/images/logokomet.png?v=2" type="image/x-icon" data-turbo-track="reload">
     @vite('resources/js/app.js')

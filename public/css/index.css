@@ -110,12 +110,6 @@ body {
     padding: 0 30px;
 }
 
-.topbar-left {
-    font-size: 14px;
-
-    color: #64748b;
-}
-
 .topbar-right {
     display: flex;
 
@@ -236,7 +230,8 @@ button,
 }
 
 .stat-card {
-    background: white;
+    background: rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(8px);
     border-radius: 12px;
     padding: 22px;
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);

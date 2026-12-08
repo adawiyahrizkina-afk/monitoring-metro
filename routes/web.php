@@ -172,6 +172,14 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:admin')
         ->name('akun.create');
 
+    Route::put('/admin/akun/{user}', [AkunController::class, 'update'])
+        ->middleware('role:admin')
+        ->name('akun.update');
+
+    Route::delete('/admin/akun/{user}', [AkunController::class, 'destroy'])
+        ->middleware('role:admin')
+        ->name('akun.destroy');
+
     // HAPUS WEBSITE
     Route::delete('/admin/website/{website}', [WebsiteController::class, 'destroy'])
         ->middleware('role:admin,kabid')

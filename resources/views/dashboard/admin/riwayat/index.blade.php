@@ -40,9 +40,9 @@
     </div>
 </div>
 
-<div class="incident-website-list card" style="display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr);">
+<div class="incident-website-list card" style="display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); background: transparent;">
     @forelse ($websites as $website)
-    <article class="card-child incident-website-card" style="max-width: 200rem; max-height: 200px;">
+    <article class="card-child incident-website-card" style="max-width: 200rem; max-height: 200px; background: white;">
         <div class="incident-website-heading">
             <img
                 src="{{ $website->favicon_url }}"

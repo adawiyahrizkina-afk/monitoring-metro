@@ -40,7 +40,9 @@ class AkunManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Pengguna Baru')
             ->assertSee('pengguna@example.test')
-            ->assertSee('kabid');
+            ->assertSee('kabid')
+            ->assertSee('Edit')
+            ->assertSee('Hapus');
     }
 
     public function test_account_creation_rejects_duplicate_emails_and_invalid_roles(): void
@@ -62,5 +64,81 @@ class AkunManagementTest extends TestCase
             ->assertSessionHasErrors(['email', 'role']);
 
         $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_admin_can_update_an_account_and_leave_password_unchanged(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.test',
+            'password' => Hash::make('password'),
+            'role' => 'admin',
+        ]);
+        $account = User::create([
+            'name' => 'Nama Lama',
+            'email' => 'lama@example.test',
+            'password' => Hash::make('old-password'),
+            'role' => 'user',
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('akun.update', $account), [
+                'nama' => 'Nama Baru',
+                'email' => 'baru@example.test',
+                'role' => 'kabid',
+            ])
+            ->assertRedirect(route('akun.index'))
+            ->assertSessionHas('success', 'Akun berhasil diperbarui.');
+
+        $account->refresh();
+        $this->assertSame('Nama Baru', $account->name);
+        $this->assertSame('baru@example.test', $account->email);
+        $this->assertSame('kabid', $account->role);
+        $this->assertTrue(Hash::check('old-password', $account->password));
+    }
+
+    public function test_admin_can_delete_another_account(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.test',
+            'password' => Hash::make('password'),
+            'role' => 'admin',
+        ]);
+        $account = User::create([
+            'name' => 'Pengguna',
+            'email' => 'pengguna@example.test',
+            'password' => Hash::make('password'),
+            'role' => 'user',
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('akun.destroy', $account))
+            ->assertRedirect(route('akun.index'))
+            ->assertSessionHas('success', 'Akun berhasil dihapus.');
+
+        $this->assertDatabaseMissing('users', ['id' => $account->id]);
+    }
+
+    public function test_admin_cannot_delete_themselves_or_demote_the_last_admin(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin',
+            'email' => 'admin@example.test',
+            'password' => Hash::make('password'),
+            'role' => 'admin',
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('akun.destroy', $admin))
+            ->assertSessionHas('error', 'Akun yang sedang digunakan tidak dapat dihapus.');
+
+        $this->put(route('akun.update', $admin), [
+            'nama' => $admin->name,
+            'email' => $admin->email,
+            'role' => 'user',
+        ])->assertSessionHasErrors('role');
+
+        $this->assertDatabaseHas('users', ['id' => $admin->id, 'role' => 'admin']);
     }
 }

@@ -7,24 +7,23 @@
 <!-- BAGIAN DASHBOARD AWAL -->
 
 <section id="dashboard_utama">
-    <!-- TOPBAR -->
-    <header class="topbar">
-        <div class="topbar-left">Sistem Monitoring Website</div>
-
-        <div class="topbar-right">
-            <div class="monitoring-active">
-                <span></span>Monitoring Aktif
-            </div>
-
-            <div class="admin-name">
-                {{ Auth::user()->name }}
-            </div>
-        </div>
-    </header>
-
     <!-- CONTENT -->
-    <section class="content" style="position: relative;">
-
+    <section class="content" style="display: flex; flex-direction: column; position: relative; gap: 20px;">
+        <!-- TOPBAR -->
+        <header class="topbar">
+            <div class="topbar-left">Sistem Monitoring Website</div>
+    
+            <div class="topbar-right">
+                <div class="monitoring-active">
+                    <span></span>Monitoring Aktif
+                </div>
+    
+                <div class="admin-name">
+                    {{ Auth::user()->name }}
+                </div>
+            </div>
+        </header>
+        
         <!-- HEADER -->
         <div class="page-header">
             <div>
