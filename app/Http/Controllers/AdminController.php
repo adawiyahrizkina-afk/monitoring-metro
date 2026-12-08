@@ -15,8 +15,16 @@ class AdminController extends Controller
 
     public function captcha(Request $request)
     {
-        $code = strtoupper(substr(str_shuffle('ABCDEFGHJKLMNPQRSTUVWXYZ23456789'), 0, 6));
-        $request->session()->put('captcha_code', $code);
+        $characters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $code = '';
+        for ($index = 0; $index < 6; $index++) {
+            $code .= $characters[random_int(0, strlen($characters) - 1)];
+        }
+
+        $sessionKey = $request->routeIs('website.delete-all.captcha')
+            ? 'delete_all_websites_captcha_code'
+            : 'captcha_code';
+        $request->session()->put($sessionKey, $code);
 
         $width = 180;
         $height = 50;

@@ -39,6 +39,73 @@
         placeholder="Cari website atau instansi..."
         onkeyup="searchTable()" style="background-color: white;">
 
+    @if (auth()->user()->hasRole('admin'))
+    <button type="button" class="delete" data-open-delete-all-websites>
+        Hapus Semua Website
+    </button>
+
+    <dialog
+        class="delete-all-websites-dialog"
+        id="deleteAllWebsitesDialog"
+        aria-labelledby="deleteAllWebsitesTitle">
+        <h2 id="deleteAllWebsitesTitle">Hapus Semua Website?</h2>
+        <p>
+            Semua website dan seluruh riwayat monitoringnya akan dihapus permanen.
+            Masukkan password akun dan kode CAPTCHA untuk melanjutkan.
+        </p>
+
+        @if ($errors->getBag('deleteAllWebsites')->any())
+        <div class="delete-all-websites-errors" role="alert">
+            @foreach ($errors->getBag('deleteAllWebsites')->all() as $error)
+            <div>{{ $error }}</div>
+            @endforeach
+        </div>
+        @endif
+
+        <form action="{{ route('website.destroy.all') }}" method="POST" data-turbo="false">
+            @csrf
+            @method('DELETE')
+
+            <label for="deleteAllWebsitesPassword">Password akun</label>
+            <input
+                id="deleteAllWebsitesPassword"
+                type="password"
+                name="password"
+                autocomplete="current-password"
+                required>
+
+            <label for="deleteAllWebsitesCaptcha">Kode CAPTCHA</label>
+            <div class="delete-all-websites-captcha">
+                <img
+                    id="deleteAllWebsitesCaptchaImage"
+                    src="{{ route('website.delete-all.captcha') }}"
+                    data-refresh-url="{{ route('website.delete-all.captcha') }}"
+                    alt="Kode CAPTCHA">
+                <button type="button" class="btn" data-refresh-delete-all-captcha>
+                    Muat ulang CAPTCHA
+                </button>
+            </div>
+            <input
+                id="deleteAllWebsitesCaptcha"
+                type="text"
+                name="captcha"
+                maxlength="6"
+                autocomplete="off"
+                autocapitalize="characters"
+                required>
+
+            <div class="delete-all-websites-actions">
+                <button type="button" class="btn" data-close-delete-all-websites>
+                    Batal
+                </button>
+                <button type="submit" class="delete">
+                    Hapus Semua Website
+                </button>
+            </div>
+        </form>
+    </dialog>
+    @endif
+
     <div class="table-wrapper">
         <table id="websiteTable">
 
@@ -353,6 +420,36 @@
 
         const pageTasks = window.pageTasks;
         const canManageWebsites = @json(auth()->user()->canManageWebsites());
+        const deleteAllDialog = document.getElementById('deleteAllWebsitesDialog');
+        if (deleteAllDialog) {
+            const passwordInput = deleteAllDialog.querySelector('[name="password"]');
+            const captchaInput = deleteAllDialog.querySelector('[name="captcha"]');
+            const captchaImage = document.getElementById('deleteAllWebsitesCaptchaImage');
+
+            document.querySelector('[data-open-delete-all-websites]')?.addEventListener('click', () => {
+                deleteAllDialog.showModal();
+                passwordInput.focus();
+            });
+            document.querySelector('[data-close-delete-all-websites]')?.addEventListener('click', () => {
+                deleteAllDialog.close();
+            });
+            document.querySelector('[data-refresh-delete-all-captcha]')?.addEventListener('click', () => {
+                const refreshUrl = new URL(captchaImage.dataset.refreshUrl, window.location.href);
+                refreshUrl.searchParams.set('_', Date.now().toString());
+                captchaImage.src = refreshUrl.toString();
+                captchaInput.value = '';
+            });
+            deleteAllDialog.addEventListener('close', () => {
+                passwordInput.value = '';
+                captchaInput.value = '';
+            });
+
+            if (@json(session('openDeleteAllWebsitesModal', false))) {
+                deleteAllDialog.showModal();
+                passwordInput.focus();
+            }
+        }
+
         if (canManageWebsites) {
         const addPopup = document.getElementById('tambah');
         const editPopup = document.getElementById('edit');
@@ -659,8 +756,10 @@
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initializeWebsitePage, { once: true });
+    } else {
+        initializeWebsitePage();
     }
-    document.addEventListener('turbo:load', initializeWebsitePage, { once: true });
+    document.addEventListener('turbo:load', initializeWebsitePage);
     })();
 </script>
 

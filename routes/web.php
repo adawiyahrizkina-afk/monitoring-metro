@@ -48,6 +48,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/website', [WebsiteController::class, 'index'])
         ->name('website.index');
 
+    Route::get('/admin/captcha/delete-all-websites', [AdminController::class, 'captcha'])
+        ->middleware('role:admin')
+        ->name('website.delete-all.captcha');
+
+    Route::delete('/admin/websites', [WebsiteController::class, 'destroyAll'])
+        ->middleware('role:admin')
+        ->name('website.destroy.all');
+
 
     // TAMBAH WEBSITE
     Route::get('/admin/website/create', [WebsiteController::class, 'create'])

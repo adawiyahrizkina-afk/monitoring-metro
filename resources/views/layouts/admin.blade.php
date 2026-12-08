@@ -125,7 +125,8 @@
 
         <div class="menu">
             <a href="{{ route('dashboard') }}"
-                class="{{ request()->routeIs('dashboard') ? 'active' : '' }}" id="dashboard">
+                class="{{ request()->routeIs('dashboard') ? 'active' : '' }}" id="dashboard"
+                @if (request()->routeIs('dashboard')) aria-current="page" aria-disabled="true" tabindex="-1" @endif>
                 <div class="menu-icon">
                     Dashboard
                     <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3">
@@ -135,7 +136,8 @@
             </a>
 
             <a href="{{ route('website.index') }}"
-                class="{{ request()->routeIs('website.index') ? 'active' : '' }}" id="daftar">
+                class="{{ request()->routeIs('website.index') ? 'active' : '' }}" id="daftar"
+                @if (request()->routeIs('website.index')) aria-current="page" aria-disabled="true" tabindex="-1" @endif>
                 <div class="menu-icon">
                     Daftar Website
                     <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3">
@@ -145,7 +147,8 @@
             </a>
 
             <a href="{{ route('monitoring.index') }}"
-                class="{{ request()->routeIs('monitoring.index') ? 'active' : '' }}" id="monitoring">
+                class="{{ request()->routeIs('monitoring.index') ? 'active' : '' }}" id="monitoring"
+                @if (request()->routeIs('monitoring.index')) aria-current="page" aria-disabled="true" tabindex="-1" @endif>
                 <div class="menu-icon">
                     Monitoring
                     <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3">
@@ -155,7 +158,8 @@
             </a>
 
             <a href="{{ route('riwayat.index') }}"
-                class=" {{ request()->routeIs('riwayat.index') ? 'active' : '' }}" id="riwayat">
+                class=" {{ request()->routeIs('riwayat.index') ? 'active' : '' }}" id="riwayat"
+                @if (request()->routeIs('riwayat.index')) aria-current="page" aria-disabled="true" tabindex="-1" @endif>
                 <div class="menu-icon">
                     Riwayat Monitoring
                     <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3">
@@ -177,7 +181,8 @@
 
         <div class="menu">
             <a href="{{ route('pengaturan.index') }}"
-                class="{{ request()->routeIs('pengaturan.index') ? 'active' : '' }}" id="pengaturan">
+                class="{{ request()->routeIs('pengaturan.index') ? 'active' : '' }}" id="pengaturan"
+                @if (request()->routeIs('pengaturan.index')) aria-current="page" aria-disabled="true" tabindex="-1" @endif>
                 <div class="menu-icon">
                     Pengaturan
                     <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3">
@@ -187,7 +192,8 @@
             </a>
             @if (auth()->user()->hasRole('admin'))
             <a href="{{ route('akun.index')}}"
-                class="" id="">
+                class="{{ request()->routeIs('akun.index') ? 'active' : '' }}" id="akun"
+                @if (request()->routeIs('akun.index')) aria-current="page" aria-disabled="true" tabindex="-1" @endif>
                 <div class="menu-icon">
                     Akun
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#e3e3e3">
@@ -215,8 +221,13 @@
 
     <!-- ISI HALAMAN -->
     <main class="main">
-
-        @yield('content')
+        <div class="page-content is-loading" id="pageContent" aria-busy="true">
+            @yield('content')
+            <div class="page-loader" role="status" aria-live="polite">
+                <span class="page-loader-spinner" aria-hidden="true"></span>
+                <span>Memuat halaman...</span>
+            </div>
+        </div>
 
         <footer>
         © {{ date('Y') }} Pemerintah Kota Metro |

@@ -1,12 +1,3 @@
-.no-scrollbar {
-    scrollbar-width: none; /* Firefox & browser modern */
-    -ms-overflow-style: none; /* IE dan Edge lama */
-}
-
-.no-scrollbar::-webkit-scrollbar {
-    display: none; /* Chrome, Safari, Opera */
-}
-
 .monitoring-page {
     font-family:
         "Inter",

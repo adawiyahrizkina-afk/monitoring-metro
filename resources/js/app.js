@@ -1,5 +1,27 @@
 import { cache as turboCache } from '@hotwired/turbo';
 
+function setPageLoading(isLoading) {
+    const pageContent = document.getElementById('pageContent');
+    if (!pageContent) return;
+
+    pageContent.classList.toggle('is-loading', isLoading);
+    pageContent.setAttribute('aria-busy', String(isLoading));
+}
+
+function startPageLoading() {
+    setPageLoading(true);
+}
+
+function finishPageLoading() {
+    setPageLoading(false);
+}
+
+if (document.readyState !== 'loading') {
+    finishPageLoading();
+} else {
+    document.addEventListener('DOMContentLoaded', finishPageLoading, { once: true });
+}
+
 const checkProgress = {
     container: null,
     progress: null,
@@ -151,16 +173,27 @@ document.addEventListener('submit', (event) => {
 }, true);
 
 document.addEventListener('click', (event) => {
-    if (event.target instanceof Element && event.target.closest('#checkAllProgressClose')) {
+    if (!(event.target instanceof Element)) return;
+
+    const activeMenuLink = event.target.closest('.menu a.active');
+    if (activeMenuLink) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+    }
+
+    if (event.target.closest('#checkAllProgressClose')) {
         checkProgress.container.hidden = true;
     }
-});
+}, true);
 
 document.addEventListener('turbo:before-visit', () => {
+    startPageLoading();
     window.pageTasks?.stop();
 });
 
 document.addEventListener('turbo:submit-start', () => {
+    startPageLoading();
     window.pageTasks?.stop();
 });
 
@@ -168,6 +201,11 @@ document.addEventListener('turbo:before-render', () => {
     window.pageTasks?.resetForNavigation();
 });
 
+document.addEventListener('turbo:load', () => {
+    finishPageLoading();
+});
+
 document.addEventListener('turbo:fetch-request-error', () => {
+    setPageLoading(false);
     window.pageTasks?.resume();
 });

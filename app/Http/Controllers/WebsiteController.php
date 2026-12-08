@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 class WebsiteController extends Controller
@@ -285,5 +286,46 @@ public function store(Request $request)
         return redirect()
             ->route('website.index')
             ->with('success', 'Website berhasil dihapus.');
+    }
+
+    public function destroyAll(Request $request)
+    {
+        $captchaCode = (string) $request->session()->pull('delete_all_websites_captcha_code', '');
+        $validator = Validator::make($request->all(), [
+            'password' => ['required', 'current_password'],
+            'captcha' => ['required', 'string', 'size:6'],
+        ], [
+            'password.required' => 'Password akun wajib diisi.',
+            'password.current_password' => 'Password akun tidak sesuai.',
+            'captcha.required' => 'Kode CAPTCHA wajib diisi.',
+            'captcha.string' => 'Kode CAPTCHA tidak valid.',
+            'captcha.size' => 'Kode CAPTCHA harus terdiri dari 6 karakter.',
+        ]);
+
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator, 'deleteAllWebsites')
+                ->with('openDeleteAllWebsitesModal', true);
+        }
+
+        $validated = $validator->validated();
+        $enteredCaptcha = strtoupper(trim($validated['captcha']));
+        if ($captchaCode === '' || ! hash_equals($captchaCode, $enteredCaptcha)) {
+            return back()
+                ->withErrors([
+                    'captcha' => 'Kode CAPTCHA tidak sesuai. Silakan coba lagi.',
+                ], 'deleteAllWebsites')
+                ->with('openDeleteAllWebsitesModal', true);
+        }
+
+        $deletedCount = DB::transaction(fn () => Website::query()->delete());
+
+        $message = $deletedCount > 0
+            ? "{$deletedCount} website beserta riwayat monitoring berhasil dihapus."
+            : 'Tidak ada website untuk dihapus.';
+
+        return redirect()
+            ->route('website.index')
+            ->with('success', $message);
     }
 }
