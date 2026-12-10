@@ -9,14 +9,14 @@
 @endif
 
 <div class="card">
-    <div class="table-header" style="flex-wrap: wrap; gap: 12px;">
+    <div class="table-header incident-header">
         <div>
             <h1>Riwayat Gangguan Website</h1>
             <p>Laporan seluruh kejadian Warning dan Down, disimpan tanpa batas waktu.</p>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-            <form action="{{ route('riwayat.index') }}" method="GET" style="display: flex; gap: 8px; max-width: 100%;">
+        <div class="incident-actions">
+            <form action="{{ route('riwayat.index') }}" method="GET" class="incident-search-form">
                 <input
                     type="search"
                     name="search"
@@ -30,25 +30,25 @@
                 @endif
             </form>
             @if (auth()->user()->canManageWebsites())
-                <form action="{{ route('riwayat.destroy') }}" method="POST" data-turbo-confirm="Yakin ingin menghapus semua log?" style="max-width: 100%;">
+                <form action="{{ route('riwayat.destroy') }}" method="POST" data-turbo-confirm="Yakin ingin menghapus semua log?" class="incident-delete-form">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="delete" style="width: auto;">Hapus semua log</button>
+                    <button type="submit" class="delete incident-delete-button">Hapus semua log</button>
                 </form>
             @endif
         </div>
     </div>
 </div>
 
-<div class="incident-website-list card" style="display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); background: transparent;">
+<div class="incident-website-list incident-website-list--overview card">
     @forelse ($websites as $website)
-    <article class="card-child incident-website-card" style="max-width: 200rem; max-height: 200px; background: white;">
+    <article class="card-child incident-website-card incident-website-card--overview">
         <div class="incident-website-heading">
             <img
                 src="{{ $website->favicon_url }}"
                 alt=""
-                class="website-favicon"
-                onerror="this.hidden = true" style="width: 5rem; height: 5rem; object-fit: cover;">
+                class="website-favicon website-favicon--overview"
+                data-hide-on-error>
             <div>
                 <h2>{{ $website->nama_website }}</h2>
                 <a href="{{ $website->url }}" target="_blank" rel="noopener noreferrer" class="url">{{ $website->url }}</a>
@@ -72,7 +72,7 @@
     @endforelse
 </div>
 
-<div class="riwayat-pagination" style="margin-top: 20px;">
+<div class="riwayat-pagination incident-pagination">
     {{ $websites->links() }}
 </div>
 

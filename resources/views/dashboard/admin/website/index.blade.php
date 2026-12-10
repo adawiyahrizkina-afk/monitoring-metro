@@ -24,7 +24,7 @@
 <p id="websiteCheckStatus" class="website-check-status" aria-live="polite"></p>
 
 
-<div class="card" style="position: relative; max-width: 100%;">
+<div class="card website-list-card">
 
     @if (auth()->user()->canManageWebsites())
     <button type="button" class="btn" data-open-add-website>
@@ -35,9 +35,8 @@
     <input
         type="text"
         id="searchWebsite"
-        class="search"
-        placeholder="Cari website atau instansi..."
-        onkeyup="searchTable()" style="background-color: white;">
+        class="search website-list-search"
+        placeholder="Cari website atau instansi...">
 
     @if (auth()->user()->hasRole('admin'))
     <button type="button" class="delete" data-open-delete-all-websites>
@@ -118,7 +117,7 @@
                 <th>Grafik</th>
                 <th>Status</th>
                 @if (auth()->user()->canManageWebsites())
-                <th style="text-align: center;">Interaksi</th>
+                <th class="text-center">Interaksi</th>
                 @endif
             </tr>
 
@@ -223,7 +222,7 @@
 
             <tr>
 
-                <td colspan="{{ auth()->user()->canManageWebsites() ? 6 : 5 }}" style="text-align:center;">
+                <td colspan="{{ auth()->user()->canManageWebsites() ? 6 : 5 }}" class="text-center">
                     Belum ada website yang terdaftar.
                 </td>
 
@@ -308,12 +307,12 @@
 
             <div class="buttons" align="center">
 
-                <button type="button" class="delete" style="width: 100%;" data-close-popup>
+                <button type="button" class="delete full-width-action" data-close-popup>
                     Batal
                 </button>
 
 
-                <button type="submit" class="btn" style="width: 100%;">
+                <button type="submit" class="btn full-width-action">
                     Simpan Website
                 </button>
 
@@ -337,7 +336,7 @@
                 name="file"
                 accept=".csv,text/csv"
                 required>
-            <button type="submit" class="btn" style="width: 100%;">
+            <button type="submit" class="btn full-width-action">
                 Import Website dari CSV
             </button>
         </form>
@@ -400,8 +399,8 @@
                 required>
 
             <div class="buttons">
-                <button type="button" class="delete" style="width: 100%;" data-close-popup>Batal</button>
-                <button type="submit" class="btn" style="width: 100%;">Simpan Perubahan</button>
+                <button type="button" class="delete full-width-action" data-close-popup>Batal</button>
+                <button type="submit" class="btn full-width-action">Simpan Perubahan</button>
             </div>
         </form>
     </div>
@@ -410,7 +409,7 @@
 
 
 @vite('resources/js/chart.js')
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
     (() => {
     let initialized = false;
 

@@ -132,6 +132,18 @@ body {
     background: var(--biru-light);
 }
 
+#sidebar_on {
+    display: none;
+}
+
+.sidebar.collapsed #sidebar_off {
+    display: none;
+}
+
+.sidebar.collapsed #sidebar_on {
+    display: flex;
+}
+
 .logo {
     text-align: center;
     margin-bottom: 30px;
@@ -361,34 +373,31 @@ body {
     min-height: calc(100vh - 150px);
 }
 
-.page-content.is-loading > :not(.page-loader) {
-    visibility: hidden;
-}
-
 .page-loader {
     display: none;
 }
 
 .page-content.is-loading .page-loader {
-    position: absolute;
-    inset: 0;
-    z-index: 20;
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 1001;
     display: flex;
-    min-height: calc(100vh - 150px);
     align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    gap: 14px;
+    gap: 8px;
+    padding: 8px 12px;
     border-radius: 12px;
-    background: rgba(238, 237, 237, 0.94);
+    background: rgba(238, 237, 237, 0.96);
+    box-shadow: 0 2px 12px rgba(13, 18, 130, 0.2);
     color: var(--biru);
     font-weight: 600;
+    pointer-events: none;
 }
 
 .page-loader-spinner {
-    width: 42px;
-    height: 42px;
-    border: 4px solid rgba(13, 18, 130, 0.2);
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(13, 18, 130, 0.2);
     border-top-color: var(--biru);
     border-radius: 50%;
     animation: page-loader-spin 0.8s linear infinite;
@@ -733,4 +742,132 @@ body {
     border-radius: 8px;
     background: #fff1f1;
     color: #a32121;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.dashboard-content {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    gap: 20px;
+}
+
+.dashboard-search-control,
+.monitoring-search-label-content {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.dashboard-popup-wrapper {
+    top: 20%;
+    left: 20px;
+    right: 20px;
+    max-width: inherit;
+    margin: 0;
+    text-align: center;
+}
+
+.website-list-card,
+.account-page {
+    position: relative;
+    max-width: 100%;
+}
+
+.website-list-search {
+    background-color: white;
+}
+
+.full-width-action {
+    width: 100%;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.monitoring-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.monitoring-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    width: 100%;
+}
+
+.monitoring-detail-link {
+    text-decoration: none;
+}
+
+.account-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.inline-form {
+    display: inline;
+}
+
+.retention-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.incident-header {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.incident-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.incident-search-form {
+    display: flex;
+    gap: 8px;
+    max-width: 100%;
+}
+
+.incident-delete-form {
+    max-width: 100%;
+}
+
+.incident-delete-button {
+    width: auto;
+}
+
+.incident-website-list--overview {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    background: transparent;
+}
+
+.incident-website-card--overview {
+    max-width: 200rem;
+    max-height: 200px;
+    background: white;
+}
+
+.website-favicon--overview {
+    width: 5rem;
+    height: 5rem;
+    object-fit: cover;
+}
+
+.incident-pagination {
+    margin-top: 20px;
 }

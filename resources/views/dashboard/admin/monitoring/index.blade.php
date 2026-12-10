@@ -4,14 +4,19 @@
 
 @section('content')
 
-<div class="page-header" style="flex-direction: column; gap: 10px; align-items: flex-start; ">
-    <div style="display: flex; gap: 20px; align-items: center; justify-content: space-between; width: 100%;">
+<div class="page-header monitoring-page-header">
+    <div class="monitoring-page-heading">
         <div>
             <h1>Monitoring Website</h1>
             <p>Pantau kondisi website Pemerintah Kota Metro.</p>
         </div>
         @if (auth()->user()->canManageWebsites())
-        <form action="{{ route('monitoring.realtime') }}" method="POST" id="realtimeCheckForm" data-turbo="false">
+        <form
+            action="{{ route('monitoring.realtime') }}"
+            method="POST"
+            id="realtimeCheckForm"
+            data-turbo="false"
+            data-status-url-template="{{ route('monitoring.realtime.status', ['batchId' => '__BATCH_ID__']) }}">
             @csrf
             <button type="submit" class="btn" id="realtimeCheckButton">Cek sekarang</button>
         </form>
@@ -32,7 +37,7 @@
         </div>
         <div class="chart-website-controls">
             <label class="chart-select-label" for="chartWebsiteSearch">
-                <div style="gap: 5px; display: flex; align-items: center;">
+                <div class="monitoring-search-label-content">
                     Cari website
                     <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="gray">
                         <path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z" />
@@ -119,7 +124,7 @@
                         @if (auth()->user()->canManageWebsites())
                         <button type="button" class="btn btn-sm btn-primary" data-check-website>Periksa</button>
                         @endif
-                        <a href="{{ route('riwayat.website', $website) }}" class="detail" style="text-decoration: none;">Detail</a>
+                        <a href="{{ route('riwayat.website', $website) }}" class="detail monitoring-detail-link">Detail</a>
                     </td>
                 </tr>
                 @empty
@@ -147,7 +152,7 @@
 
 @vite('resources/js/chart.js')
 
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
     (() => {
         let initialized = false;
 
@@ -181,6 +186,9 @@
             const pageTasks = window.pageTasks;
             let isChecking = false;
             let refreshTimer = null;
+            let statusPollTimer = null;
+            let activeBatchId = sessionStorage.getItem('monitoringBatchId');
+            let pollingBatch = false;
             let currentPage = 1;
 
             Object.keys(historyByWebsite).forEach((websiteId) => {
@@ -424,7 +432,7 @@
                 if (isChecking || document.hidden) return;
                 isChecking = true;
                 realtimeButton.disabled = true;
-                realtimeStatus.textContent = 'Sedang memeriksa website aktif...';
+                realtimeStatus.textContent = 'Menyiapkan pengecekan website aktif...';
 
                 try {
                     const response = await fetch(realtimeForm.action, {
@@ -436,16 +444,81 @@
                         signal: pageTasks.signal
                     });
                     const data = await readCheckResponse(response);
-                    data.websites.forEach(updateWebsiteResult);
-                    renderWebsiteRows();
-                    if (chartSelect.value) updateChart(chartSelect.value);
-                    realtimeStatus.textContent = `Pembaruan terakhir ${formatCheckTime(data.checked_at)}. Pengecekan otomatis setiap ${formatMonitoringInterval()}.`;
+                    if (!data.batch_id) {
+                        realtimeStatus.textContent = 'Tidak ada website aktif untuk diperiksa.';
+                        isChecking = false;
+                        realtimeButton.disabled = false;
+                        return;
+                    }
+
+                    activeBatchId = data.batch_id;
+                    sessionStorage.setItem('monitoringBatchId', activeBatchId);
+                    realtimeStatus.textContent = `Pengecekan dimulai. Pengecekan otomatis setiap ${formatMonitoringInterval()}.`;
+                    startBatchPolling();
+                } catch (error) {
+                    if (error.name === 'AbortError') return;
+                    realtimeStatus.textContent = error.message;
+                    isChecking = false;
+                    realtimeButton.disabled = false;
+                }
+            }
+
+            function startBatchPolling() {
+                pageTasks.clearInterval(statusPollTimer);
+                statusPollTimer = pageTasks.setInterval(pollMonitoringBatch, 1000);
+                pollMonitoringBatch();
+            }
+
+            async function pollMonitoringBatch() {
+                if (!activeBatchId || pollingBatch || document.hidden) return;
+                pollingBatch = true;
+
+                try {
+                    const statusUrl = realtimeForm.dataset.statusUrlTemplate.replace(
+                        '__BATCH_ID__',
+                        encodeURIComponent(activeBatchId)
+                    );
+                    const response = await fetch(statusUrl, {
+                        headers: { 'Accept': 'application/json' },
+                        signal: pageTasks.signal
+                    });
+                    if (response.status === 404) {
+                        activeBatchId = null;
+                        sessionStorage.removeItem('monitoringBatchId');
+                        pageTasks.clearInterval(statusPollTimer);
+                        isChecking = false;
+                        realtimeButton.disabled = false;
+                        refreshMonitoring();
+                        return;
+                    }
+
+                    const data = await readCheckResponse(response);
+                    realtimeStatus.textContent = data.status === 'complete'
+                        ? `Pengecekan selesai: ${data.processed_jobs} dari ${data.total_jobs} website.`
+                        : `Pengecekan berjalan: ${data.processed_jobs} dari ${data.total_jobs} website selesai.`;
+
+                    if (data.status !== 'complete' && data.status !== 'cancelled') return;
+
+                    if (data.websites) {
+                        data.websites.forEach(updateWebsiteResult);
+                        renderWebsiteRows();
+                        if (chartSelect.value) updateChart(chartSelect.value);
+                    }
+                    activeBatchId = null;
+                    sessionStorage.removeItem('monitoringBatchId');
+                    pageTasks.clearInterval(statusPollTimer);
+                    isChecking = false;
+                    realtimeButton.disabled = false;
+                    realtimeStatus.textContent = data.status === 'cancelled'
+                        ? 'Pengecekan dibatalkan.'
+                        : data.failed_jobs > 0
+                            ? `Pengecekan selesai; ${data.failed_jobs} tugas gagal diproses.`
+                            : `Pembaruan terakhir ${formatCheckTime(data.checked_at)}. Pengecekan otomatis setiap ${formatMonitoringInterval()}.`;
                 } catch (error) {
                     if (error.name === 'AbortError') return;
                     realtimeStatus.textContent = error.message;
                 } finally {
-                    isChecking = false;
-                    realtimeButton.disabled = false;
+                    pollingBatch = false;
                 }
             }
 
@@ -483,7 +556,11 @@
                 document.addEventListener('visibilitychange', () => {
                     pageTasks.clearInterval(refreshTimer);
                     if (document.hidden) return;
-                    refreshMonitoring();
+                    if (activeBatchId) {
+                        startBatchPolling();
+                    } else {
+                        refreshMonitoring();
+                    }
                     scheduleNextRefresh();
                 }, {
                     signal: pageTasks.signal
@@ -538,7 +615,13 @@
             renderWebsiteRows();
             if (chartSelect.value) updateChart(chartSelect.value);
             if (canManageWebsites) {
-                refreshMonitoring();
+                if (activeBatchId) {
+                    isChecking = true;
+                    realtimeButton.disabled = true;
+                    startBatchPolling();
+                } else {
+                    refreshMonitoring();
+                }
                 scheduleNextRefresh();
             }
         }

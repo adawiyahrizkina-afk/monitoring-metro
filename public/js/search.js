@@ -8,11 +8,7 @@ if (search) {
 
         if (charts.length) {
             charts.forEach(function (chart) {
-                chart.style.display = chart.innerText
-                    .toLowerCase()
-                    .includes(keyword)
-                    ? ""
-                    : "none";
+                chart.hidden = !chart.innerText.toLowerCase().includes(keyword);
             });
             return;
         }
@@ -21,7 +17,7 @@ if (search) {
 
         rows.forEach(function (row) {
             const text = row.innerText.toLowerCase();
-            row.style.display = text.includes(keyword) ? "" : "none";
+            row.hidden = !text.includes(keyword);
         });
     };
 

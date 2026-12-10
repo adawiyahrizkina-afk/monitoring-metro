@@ -29,6 +29,16 @@ In addition, [Laracasts](https://laracasts.com) contains thousands of video tuto
 
 You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
 
+## Background website monitoring
+
+Bulk website checks run as Laravel queue jobs so page requests do not wait for each monitored site to respond. Keep `QUEUE_CONNECTION=database`, run the migrations, and keep a queue worker running in production:
+
+```bash
+php artisan queue:work --tries=1 --timeout=20
+```
+
+The local `composer run dev` command already starts a queue listener. Use a process manager such as Supervisor to keep production workers running.
+
 ## Agentic Development
 
 Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:

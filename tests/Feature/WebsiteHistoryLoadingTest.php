@@ -56,7 +56,9 @@ class WebsiteHistoryLoadingTest extends TestCase
 
         $this->actingAs(User::first())
             ->get(route($routeName))
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('href="' . asset('css/dashboard/admin/index.css') . '"', false)
+            ->assertSee('href="' . asset('css/layouts/layouts.css') . '"', false);
 
         $this->assertSame(1, $historyQueryCount);
     }

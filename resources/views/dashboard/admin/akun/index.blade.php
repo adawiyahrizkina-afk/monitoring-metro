@@ -4,9 +4,9 @@
 
 @section('content')
 
-<section id="tampil-akun" style="position: relative; max-width: 100%;">
+<section id="tampil-akun" class="account-page">
     <div class="card">
-        <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div class="account-page-header">
             <h1>akun</h1>
             <p>
                 Halaman ini menampilkan daftar akun monitoring website Kota Metro.
@@ -48,8 +48,8 @@
                         <form
                             action="{{ route('akun.destroy', $user) }}"
                             method="POST"
-                            style="display: inline;"
-                            onsubmit="return confirm('Yakin ingin menghapus akun ini?');">
+                            class="inline-form"
+                            data-confirm-account-delete>
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="delete" @disabled($user->is(auth()->user()))>
@@ -92,8 +92,8 @@
             @error('role') <p role="alert">{{ $message }}</p> @enderror
 
             <div class="buttons">
-                <button type="button" style="width: 100%;" class="delete" id="batal-btn" onclick="document.getElementById('buat-akun').style.display='none'">Batal</button>
-                <button type="submit" style="width: 100%;" class="btn btn-check-all">Buat Akun</button>
+                <button type="button" class="delete full-width-action" data-close-create-account>Batal</button>
+                <button type="submit" class="btn btn-check-all full-width-action">Buat Akun</button>
             </div>
         </form>
     </div>
@@ -129,14 +129,14 @@
             @error('role') <p role="alert">{{ $message }}</p> @enderror
 
             <div class="buttons">
-                <button type="button" class="delete" style="width: 100%;" data-close-edit-account>Batal</button>
-                <button type="submit" class="btn btn-check-all" style="width: 100%;">Simpan Perubahan</button>
+                <button type="button" class="delete full-width-action" data-close-edit-account>Batal</button>
+                <button type="submit" class="btn btn-check-all full-width-action">Simpan Perubahan</button>
             </div>
         </form>
     </div>
 </section>
 
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
     (() => {
         const buatakunbtn = document.getElementById('buat-akun-btn');
         const buatakun = document.getElementById('buat-akun');
@@ -144,12 +144,22 @@
         const editForm = editAkun.querySelector('form');
 
         buatakunbtn.addEventListener('click', () => {
-            editAkun.style.display = 'none';
-            buatakun.style.display = 'block';
+            editAkun.classList.remove('is-open');
+            buatakun.classList.add('is-open');
+        });
+
+        document.querySelector('[data-close-create-account]').addEventListener('click', () => {
+            buatakun.classList.remove('is-open');
+        });
+
+        document.querySelectorAll('[data-confirm-account-delete]').forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                if (!window.confirm('Yakin ingin menghapus akun ini?')) event.preventDefault();
+            });
         });
 
         function openEdit(button) {
-            buatakun.style.display = 'none';
+            buatakun.classList.remove('is-open');
             editForm.action = editForm.dataset.updateUrlTemplate.replace(
                 '__USER_ID__',
                 encodeURIComponent(button.dataset.id)
@@ -159,14 +169,14 @@
             editForm.querySelector('[name="email"]').value = button.dataset.email;
             editForm.querySelector('[name="role"]').value = button.dataset.role;
             editForm.querySelector('[name="password"]').value = '';
-            editAkun.style.display = 'block';
+            editAkun.classList.add('is-open');
         }
 
         document.querySelectorAll('[data-edit-account]').forEach((button) => {
             button.addEventListener('click', () => openEdit(button));
         });
         document.querySelector('[data-close-edit-account]').addEventListener('click', () => {
-            editAkun.style.display = 'none';
+            editAkun.classList.remove('is-open');
         });
 
         @if ($errors->any())
@@ -180,7 +190,7 @@
                     editForm.querySelector('[name="role"]').value = @json(old('role'));
                 }
             @else
-                buatakun.style.display = 'block';
+                buatakun.classList.add('is-open');
             @endif
         @endif
     })();

@@ -1,5 +1,22 @@
 import { cache as turboCache } from '@hotwired/turbo';
 
+function hideBrokenFavicons(root = document) {
+    root.querySelectorAll('img[data-hide-on-error]').forEach((image) => {
+        if (image.complete && image.naturalWidth === 0) {
+            image.hidden = true;
+        }
+    });
+}
+
+document.addEventListener('error', (event) => {
+    if (event.target instanceof HTMLImageElement && event.target.hasAttribute('data-hide-on-error')) {
+        event.target.hidden = true;
+    }
+}, true);
+
+hideBrokenFavicons();
+document.addEventListener('turbo:load', () => hideBrokenFavicons());
+
 function setPageLoading(isLoading) {
     const pageContent = document.getElementById('pageContent');
     if (!pageContent) return;
@@ -76,79 +93,71 @@ async function checkAllWebsites(form) {
         return;
     }
 
-    const errors = [];
-    let completed = 0;
     updateCheckProgress(0, websites.length, 'Memulai pengecekan website...');
+    const response = await fetch(form.action, {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': form.dataset.csrfToken
+        },
+        body: new FormData(form)
+    });
 
-    for (const website of websites) {
-        updateCheckProgress(
-            completed,
-            websites.length,
-            `Memeriksa ${website.name}...`,
-            `${completed} dari ${websites.length} website selesai`
-        );
-
-        try {
-            const url = form.dataset.checkUrlTemplate.replace('__WEBSITE_ID__', encodeURIComponent(website.id));
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': form.dataset.csrfToken,
-                    'X-Monitoring-Batch': 'true'
-                },
-                body: new FormData(form)
-            });
-
-            if (response.redirected) {
-                throw Object.assign(new Error('Sesi login berakhir. Silakan masuk kembali.'), { fatal: true });
-            }
-            if (!response.ok) {
-                throw Object.assign(
-                    new Error(`Pengecekan ${website.name} gagal (HTTP ${response.status}).`),
-                    { fatal: response.status === 401 || response.status === 403 || response.status === 419 || response.status >= 500 }
-                );
-            }
-
-            const result = await response.json();
-            if (!result || !result.id) {
-                throw new Error(`Server mengirim hasil yang tidak valid untuk ${website.name}.`);
-            }
-        } catch (error) {
-            errors.push(`${website.name}: ${error.message}`);
-            completed += 1;
-            updateCheckProgress(
-                completed,
-                websites.length,
-                'Pengecekan sedang berjalan...',
-                `${completed} dari ${websites.length} website selesai`
-            );
-            if (error.fatal) break;
-            continue;
-        }
-
-        completed += 1;
-        updateCheckProgress(
-            completed,
-            websites.length,
-            'Pengecekan sedang berjalan...',
-            `${completed} dari ${websites.length} website selesai`
-        );
+    if (response.redirected) {
+        throw new Error('Sesi login berakhir. Silakan masuk kembali.');
+    }
+    if (!response.ok) {
+        throw new Error(`Pengecekan gagal dimulai (HTTP ${response.status}).`);
     }
 
-    const finished = completed === websites.length;
+    let batch = await response.json();
+    if (!batch.batch_id) {
+        updateCheckProgress(0, 0, 'Tidak ada website aktif untuk diperiksa.');
+        checkProgress.container.dataset.state = 'error';
+        checkProgress.closeButton.hidden = false;
+        checkProgress.running = false;
+        form.querySelector('button[type="submit"]').disabled = false;
+        return;
+    }
+
+    const statusUrl = form.dataset.checkStatusUrlTemplate.replace(
+        '__BATCH_ID__',
+        encodeURIComponent(batch.batch_id)
+    );
+
+    while (batch.status !== 'complete' && batch.status !== 'cancelled') {
+        updateCheckProgress(
+            batch.processed_jobs,
+            batch.total_jobs,
+            'Pengecekan sedang berjalan...',
+            `${batch.processed_jobs} dari ${batch.total_jobs} website selesai`
+        );
+        await new Promise((resolve) => window.setTimeout(resolve, 1000));
+
+        const statusResponse = await fetch(statusUrl, {
+            headers: { 'Accept': 'application/json' }
+        });
+        if (!statusResponse.ok) {
+            throw new Error(`Status pengecekan gagal dimuat (HTTP ${statusResponse.status}).`);
+        }
+        batch = await statusResponse.json();
+    }
+
+    const completed = batch.processed_jobs;
+    const failed = batch.failed_jobs;
+    const finished = batch.status === 'complete';
     const message = finished
-        ? errors.length === 0
+        ? failed === 0
             ? 'Pengecekan semua website selesai.'
-            : `Pengecekan selesai dengan ${errors.length} website bermasalah.`
-        : 'Pengecekan terhenti. Silakan masuk kembali lalu coba lagi.';
+            : `Pengecekan selesai dengan ${failed} website gagal diproses.`
+        : 'Pengecekan dibatalkan.';
     updateCheckProgress(
         completed,
-        websites.length,
+        batch.total_jobs,
         message,
-        errors.length > 0 ? errors.join(' | ') : `${completed} dari ${websites.length} website selesai`
+        `${completed} dari ${batch.total_jobs} website selesai`
     );
-    checkProgress.container.dataset.state = errors.length > 0 ? 'error' : 'complete';
+    checkProgress.container.dataset.state = failed > 0 || !finished ? 'error' : 'complete';
     checkProgress.closeButton.hidden = false;
     checkProgress.running = false;
     form.querySelector('button[type="submit"]').disabled = false;

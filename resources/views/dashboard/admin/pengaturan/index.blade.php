@@ -33,7 +33,7 @@
         Tentukan kapan log pemeriksaan normal (Online) dihapus otomatis. Laporan Warning dan Down disimpan tanpa batas waktu.
     </p>
 
-    <form action="{{ route('pengaturan.update') }}" method="POST" style="display: flex; flex-direction: column; gap: 10px;">
+    <form action="{{ route('pengaturan.update') }}" method="POST" class="retention-form">
         @csrf
 
         <label for="retention_days">Hapus riwayat setelah</label>

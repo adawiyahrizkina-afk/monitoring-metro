@@ -3,13 +3,13 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">\
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Monitoring Website Kota Metro')</title>
-    <link rel="stylesheet" href="/css/dashboard/admin/index.css" data-turbo-track="reload">
-    <link rel="stylesheet" href="/css/layouts/layouts.css" data-turbo-track="reload">
-    <link rel="shortcut icon" href="/images/logokomet.png?v=2" type="image/x-icon" data-turbo-track="reload">
+    <link rel="stylesheet" href="{{ asset('css/dashboard/admin/index.css') }}" data-turbo-track="reload">
+    <link rel="stylesheet" href="{{ asset('css/layouts/layouts.css') }}" data-turbo-track="reload">
+    <link rel="shortcut icon" href="{{ asset('images/logokomet.png?v=2') }}" type="image/x-icon" data-turbo-track="reload">
     @vite('resources/js/app.js')
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         window.pageTasks = (() => {
             let requestController = new AbortController();
             let suspended = false;
@@ -93,7 +93,7 @@
 
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
-        <button type="button" class="sidebar-toggle" onclick="toggleSidebar()">
+        <button type="button" class="sidebar-toggle" data-sidebar-toggle>
             <svg id="sidebar_off" xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="white">
                 <path d="M440-760v-80h80v80h-80Zm0 640v-80h80v80h-80ZM280-760v-80h80v80h-80Zm0 640v-80h80v80h-80ZM120-760v-80h80v80h-80Zm0 640v-80h80v80h-80Zm480 0v-80h80v-560h-80v-80h240v80h-80v560h80v80H600ZM280-320 120-480l160-160 56 56-63 64h287v80H273l63 64-56 56Z" />
             </svg>
@@ -235,34 +235,22 @@
     </footer>
     </main>
 
-    <script>
+    <script nonce="{{ request()->attributes->get('csp_nonce') }}">
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
-            const sdbaroff = document.getElementById('sidebar_off');
-            const sdbaron = document.getElementById('sidebar_on');
             const btndebar = document.querySelector('.sidebar-toggle');
 
-            // 1. Ubah class sidebar & button terlebih dahulu
             sidebar.classList.toggle('collapsed');
             if (btndebar) {
                 btndebar.classList.toggle('collapsed');
             }
 
-            // 2. Ambil posisi tombol SETELAH class di-toggle
-            // Catatan: Jika ada CSS transition (animasi), gunakan lebar sidebar / class status langsung
-            const lihatjarak = btndebar ? btndebar.getBoundingClientRect().left : 0;
-
-            // 3. Cek kondisi berdasarkan status collapsed atau jarak tombol
             const isCollapsed = sidebar.classList.contains('collapsed');
 
             if (isCollapsed) {
-                if (sdbaroff) sdbaroff.style.display = 'none';
-                if (sdbaron) sdbaron.style.display = 'flex';
                 localStorage.setItem('tombolbar', 'collapsed');
                 localStorage.setItem('sidebarStatus', 'collapsed');
             } else {
-                if (sdbaroff) sdbaroff.style.display = 'flex';
-                if (sdbaron) sdbaron.style.display = 'none';
                 localStorage.setItem('tombolbar', 'expanded');
                 localStorage.setItem('sidebarStatus', 'expanded');
             }
@@ -270,24 +258,20 @@
 
         function restoreSidebar() {
             const sidebar = document.getElementById('sidebar');
-            const sdbaroff = document.getElementById('sidebar_off');
-            const sdbaron = document.getElementById('sidebar_on');
             const btndebar = document.querySelector('.sidebar-toggle');
 
             const sidebarStatus = localStorage.getItem('sidebarStatus');
 
-            // Restore posisi awal saat halaman di-load
             if (sidebarStatus === 'collapsed') {
                 if (sidebar) sidebar.classList.add('collapsed');
                 if (btndebar) btndebar.classList.add('collapsed');
-                if (sdbaroff) sdbaroff.style.display = 'none';
-                if (sdbaron) sdbaron.style.display = 'flex';
             } else {
-                if (sdbaroff) sdbaroff.style.display = 'flex';
-                if (sdbaron) sdbaron.style.display = 'none';
+                if (sidebar) sidebar.classList.remove('collapsed');
+                if (btndebar) btndebar.classList.remove('collapsed');
             }
         }
 
+        document.querySelector('[data-sidebar-toggle]')?.addEventListener('click', toggleSidebar);
         restoreSidebar();
     </script>
 

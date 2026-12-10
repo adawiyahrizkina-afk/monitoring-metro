@@ -8,7 +8,7 @@
 
 <section id="dashboard_utama">
     <!-- CONTENT -->
-    <section class="content" style="display: flex; flex-direction: column; position: relative; gap: 20px;">
+    <section class="content dashboard-content">
         <!-- TOPBAR -->
         <header class="topbar">
             <div class="topbar-left">Sistem Monitoring Website</div>
@@ -38,7 +38,7 @@
                     method="POST"
                     id="checkAllForm"
                     data-turbo="false"
-                    data-check-url-template="{{ route('website.check', ['website' => '__WEBSITE_ID__']) }}"
+                    data-check-status-url-template="{{ route('monitoring.realtime.status', ['batchId' => '__BATCH_ID__']) }}"
                     data-csrf-token="{{ csrf_token() }}"
                     data-websites="{{ $websites->where('monitoring_aktif', true)->map(fn ($website) => ['id' => $website->id, 'name' => $website->nama_website])->values()->toJson() }}">
                     @csrf
@@ -47,7 +47,7 @@
                     </button>
                 </form>
 
-                <button class="btn btn-add" onclick="tambah()">
+                <button class="btn btn-add" data-open-dashboard-website-popup>
                     ＋ Tambah Website
                 </button>
             </div>
@@ -120,7 +120,7 @@
             <div class="table-header">
                 <h2>Daftar Website Kota Metro</h2>
 
-                <div style="gap: 5px; display: flex; align-items: center;">
+                <div class="dashboard-search-control">
                     <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="gray">
                         <path d="M784-120 532-372q-30 24-69 38t-83 14q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l252 252-56 56ZM380-400q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z" />
                     </svg>
@@ -128,8 +128,7 @@
                         type="text"
                         id="searchWebsite"
                         class="search"
-                        placeholder="Cari website atau instansi..."
-                        onkeyup="searchTable()">
+                        placeholder="Cari website atau instansi...">
                 </div>
             </div>
 
@@ -230,7 +229,7 @@
                         @empty
 
                         <tr>
-                            <td colspan="{{ auth()->user()->canManageWebsites() ? 8 : 7 }}" style="text-align:center;">
+                            <td colspan="{{ auth()->user()->canManageWebsites() ? 8 : 7 }}" class="text-center">
                                 Belum ada website yang terdaftar.
                             </td>
                         </tr>
@@ -241,7 +240,7 @@
                 </table>
 
             </div>
-            <div style="top: 20%; left: 20px; right: 20px; max-width: inherit; margin: 0; text-align: center;">
+            <div class="dashboard-popup-wrapper">
                 @if (auth()->user()->canManageWebsites())
                 <div class="pop-up" id="tambah" aria-labelledby="tambahWebsiteTitle" aria-hidden="true">
 
@@ -315,12 +314,12 @@
 
                         <div class="buttons" align="center">
 
-                            <button type="button" class="delete" style="width: 100%;" onclick="batal()" data-close-popup>
+                            <button type="button" class="delete full-width-action" data-close-popup>
                                 Batal
                             </button>
 
 
-                            <button type="submit" class="btn" style="width: 100%;">
+                            <button type="submit" class="btn full-width-action">
                                 Simpan Website
                             </button>
 
@@ -344,7 +343,7 @@
                             name="file"
                             accept=".csv,text/csv"
                             required>
-                        <button type="submit" class="btn" style="width: 100%;">
+                        <button type="submit" class="btn full-width-action">
                             Import Website dari CSV
                         </button>
                     </form>
@@ -363,14 +362,13 @@
 </section>
 <!-- SEARCH -->
 <script src="/js/search.js"></script>
-<script>
+<script nonce="{{ request()->attributes->get('csp_nonce') }}">
     (() => {
     let popupCloseTimer;
 
     function bukaPopup(popup) {
         window.clearTimeout(popupCloseTimer);
         popup.classList.remove('is-closing');
-        popup.style.display = 'block';
         void popup.offsetWidth;
         popup.classList.add('is-open');
         popup.setAttribute('aria-hidden', 'false');
@@ -387,7 +385,6 @@
             if (!popup.classList.contains('is-closing')) return;
 
             popup.classList.remove('is-closing');
-            popup.style.display = 'none';
         };
 
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -401,13 +398,12 @@
         popupCloseTimer = window.setTimeout(selesaiMenutup, 250);
     }
 
-    window.tambah = function() {
+    document.querySelector('[data-open-dashboard-website-popup]')?.addEventListener('click', () => {
         bukaPopup(document.getElementById('tambah'));
-    };
-
-    window.batal = function() {
+    });
+    document.querySelector('[data-close-popup]')?.addEventListener('click', () => {
         tutupPopup(document.getElementById('tambah'));
-    };
+    });
 
     @if(auth()->user()->canManageWebsites() && $errors->any())
         bukaPopup(document.getElementById('tambah'));

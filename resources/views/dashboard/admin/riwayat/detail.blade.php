@@ -10,7 +10,7 @@
             src="{{ $website->favicon_url }}"
             alt=""
             class="website-favicon"
-            onerror="this.hidden = true">
+            data-hide-on-error>
         <div>
             <h1>{{ $website->nama_website }}</h1>
             <a href="{{ $website->url }}" target="_blank" rel="noopener noreferrer" class="url">{{ $website->url }}</a>
@@ -47,14 +47,14 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="5" style="text-align: center;">Belum ada laporan gangguan untuk website ini.</td>
+                    <td colspan="5" class="text-center">Belum ada laporan gangguan untuk website ini.</td>
                 </tr>
                 @endforelse
             </tbody>
         </table>
     </div>
 
-    <div class="riwayat-pagination" style="margin-top: 20px;">
+    <div class="riwayat-pagination incident-pagination">
         {{ $logs->links() }}
     </div>
 </div>

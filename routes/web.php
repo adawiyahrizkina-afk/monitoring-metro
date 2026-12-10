@@ -97,6 +97,10 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:admin,kabid')
         ->name('monitoring.realtime');
 
+    Route::get('/admin/monitoring/realtime/{batchId}', [MonitoringController::class, 'realtimeBatchStatus'])
+        ->middleware('role:admin,kabid')
+        ->name('monitoring.realtime.status');
+
 
     // RIWAYAT
     Route::get('/admin/riwayat', function (Request $request) {
