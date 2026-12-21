@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="turbo-visit-control" content="reload">
     <title>@yield('title', 'Monitoring Website Kota Metro')</title>
     <link rel="stylesheet" href="{{ asset('css/dashboard/admin/index.css') }}" data-turbo-track="reload">
     <link rel="stylesheet" href="{{ asset('css/layouts/layouts.css') }}" data-turbo-track="reload">

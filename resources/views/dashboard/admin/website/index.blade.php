@@ -410,12 +410,15 @@
 
 @vite('resources/js/chart.js')
 <script nonce="{{ request()->attributes->get('csp_nonce') }}">
+    window.websiteChartHistory = @json($chartHistory ?? []);
+
     (() => {
-    let initialized = false;
+    let cleanupWebsitePage = () => {};
 
     function initializeWebsitePage() {
-        if (initialized) return;
-        initialized = true;
+        const websiteTable = document.getElementById('websiteTable');
+        if (!websiteTable || websiteTable.dataset.pageInitialized === 'true') return;
+        websiteTable.dataset.pageInitialized = 'true';
 
         const pageTasks = window.pageTasks;
         const canManageWebsites = @json(auth()->user()->canManageWebsites());
@@ -490,14 +493,6 @@
             openPopup(editPopup);
         }
 
-        document.querySelector('[data-open-add-website]')?.addEventListener('click', () => openPopup(addPopup));
-        document.querySelectorAll('[data-close-popup]').forEach((button) => {
-            button.addEventListener('click', closePopups);
-        });
-        document.querySelectorAll('[data-edit-website]').forEach((button) => {
-            button.addEventListener('click', () => prepareEdit(button.closest('[data-website-row]')));
-        });
-
         const query = new URLSearchParams(window.location.search);
         const requestedEditId = query.get('edit');
         if (requestedEditId) {
@@ -532,7 +527,7 @@
         }
         }
 
-        const websiteHistory = @json($chartHistory ?? []);
+        const websiteHistory = window.websiteChartHistory;
         const websiteCsrfToken = @json(csrf_token());
         const recheckIntervalMilliseconds = @json($websiteListIntervalSeconds * 1000);
         const chartLimit = 4;
@@ -543,7 +538,6 @@
             'Belum Dicek': '#83918a'
         };
         const miniCharts = new Map();
-        let automaticCheckRunning = false;
 
         function formatTimer(seconds) {
             return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
@@ -564,7 +558,7 @@
             const websiteId = canvas.dataset.websiteChart;
             const history = (websiteHistory[websiteId] || []).slice(-chartLimit);
             websiteHistory[websiteId] = history;
-            miniCharts.set(websiteId, new Chart(canvas, {
+            miniCharts.set(websiteId, new window.Chart(canvas, {
                 type: 'line',
                 data: {
                     labels: history.map((entry) => entry.checked_at),
@@ -607,22 +601,31 @@
             }));
         }
 
-        const chartCanvases = document.querySelectorAll('[data-website-chart]');
-        if ('IntersectionObserver' in window) {
-            const chartObserver = new IntersectionObserver((entries, observer) => {
-                entries.forEach((entry) => {
-                    if (!entry.isIntersecting) return;
-                    createMiniChart(entry.target);
-                    observer.unobserve(entry.target);
-                });
-            }, {
-                rootMargin: '100px'
-            });
+        function initializeMiniCharts() {
+            if (!window.Chart) {
+                window.addEventListener('chart:ready', initializeMiniCharts, { once: true });
+                return;
+            }
 
-            chartCanvases.forEach((canvas) => chartObserver.observe(canvas));
-        } else {
-            chartCanvases.forEach(createMiniChart);
+            const chartCanvases = document.querySelectorAll('[data-website-chart]');
+            if ('IntersectionObserver' in window) {
+                const chartObserver = new IntersectionObserver((entries, observer) => {
+                    entries.forEach((entry) => {
+                        if (!entry.isIntersecting) return;
+                        createMiniChart(entry.target);
+                        observer.unobserve(entry.target);
+                    });
+                }, {
+                    rootMargin: '100px'
+                });
+
+                chartCanvases.forEach((canvas) => chartObserver.observe(canvas));
+            } else {
+                chartCanvases.forEach(createMiniChart);
+            }
         }
+
+        initializeMiniCharts();
 
         if (canManageWebsites) {
         function updateCountdown(row) {
@@ -725,32 +728,22 @@
             return data;
         }
 
-        async function checkNextDueWebsite() {
-            if (automaticCheckRunning || document.hidden) return;
-
-            const dueRow = Array.from(document.querySelectorAll('[data-website-row][data-next-check-at]'))
-                .find((row) => Number(row.dataset.nextCheckAt) <= Date.now() && row.dataset.checking !== 'true');
-            if (!dueRow) {
-                document.querySelectorAll('[data-website-row][data-next-check-at]').forEach(updateCountdown);
-                return;
-            }
-
-            automaticCheckRunning = true;
-            try {
-                await checkWebsite(dueRow, true);
-            } finally {
-                automaticCheckRunning = false;
-            }
-        }
-
-        document.getElementById('websiteTable').addEventListener('click', (event) => {
+        websiteTable.addEventListener('click', (event) => {
             const button = event.target.closest('[data-check-website]');
             if (!button || button.disabled) return;
             checkWebsite(button.closest('[data-website-row]'));
         });
 
-        pageTasks.setInterval(checkNextDueWebsite, 1000);
+        pageTasks.setInterval(() => {
+            document.querySelectorAll('[data-website-row][data-next-check-at]').forEach(updateCountdown);
+        }, 1000);
         }
+
+        cleanupWebsitePage = () => {
+            websiteTable.removeAttribute('data-page-initialized');
+            miniCharts.forEach((chart) => chart.destroy());
+            miniCharts.clear();
+        };
     }
 
     if (document.readyState === 'loading') {
@@ -759,6 +752,7 @@
         initializeWebsitePage();
     }
     document.addEventListener('turbo:load', initializeWebsitePage);
+    document.addEventListener('turbo:before-cache', () => cleanupWebsitePage());
     })();
 </script>
 

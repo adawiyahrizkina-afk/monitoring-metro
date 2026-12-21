@@ -67,7 +67,10 @@
         </table>
     </div>
 
-    <div class="pop-up" id="buat-akun">
+    <div
+        class="pop-up {{ $errors->any() && !old('user_id') ? 'is-open' : '' }}"
+        id="buat-akun"
+        aria-hidden="{{ $errors->any() && !old('user_id') ? 'false' : 'true' }}">
         <h2>Buat Akun</h2>
 
         <form action="{{ route('akun.create') }}" method="POST">
@@ -98,10 +101,13 @@
         </form>
     </div>
 
-    <div class="pop-up" id="edit-akun">
+    <div
+        class="pop-up {{ $errors->any() && old('user_id') ? 'is-open' : '' }}"
+        id="edit-akun"
+        aria-hidden="{{ $errors->any() && old('user_id') ? 'false' : 'true' }}">
         <h2>Edit Akun</h2>
         <form
-            action="{{ route('akun.update', ['user' => '__USER_ID__']) }}"
+            action="{{ route('akun.update', ['user' => old('user_id', '__USER_ID__')]) }}"
             data-update-url-template="{{ route('akun.update', ['user' => '__USER_ID__']) }}"
             method="POST">
             @csrf
@@ -135,65 +141,5 @@
         </form>
     </div>
 </section>
-
-<script nonce="{{ request()->attributes->get('csp_nonce') }}">
-    (() => {
-        const buatakunbtn = document.getElementById('buat-akun-btn');
-        const buatakun = document.getElementById('buat-akun');
-        const editAkun = document.getElementById('edit-akun');
-        const editForm = editAkun.querySelector('form');
-
-        buatakunbtn.addEventListener('click', () => {
-            editAkun.classList.remove('is-open');
-            buatakun.classList.add('is-open');
-        });
-
-        document.querySelector('[data-close-create-account]').addEventListener('click', () => {
-            buatakun.classList.remove('is-open');
-        });
-
-        document.querySelectorAll('[data-confirm-account-delete]').forEach((form) => {
-            form.addEventListener('submit', (event) => {
-                if (!window.confirm('Yakin ingin menghapus akun ini?')) event.preventDefault();
-            });
-        });
-
-        function openEdit(button) {
-            buatakun.classList.remove('is-open');
-            editForm.action = editForm.dataset.updateUrlTemplate.replace(
-                '__USER_ID__',
-                encodeURIComponent(button.dataset.id)
-            );
-            editForm.querySelector('[name="user_id"]').value = button.dataset.id;
-            editForm.querySelector('[name="nama"]').value = button.dataset.name;
-            editForm.querySelector('[name="email"]').value = button.dataset.email;
-            editForm.querySelector('[name="role"]').value = button.dataset.role;
-            editForm.querySelector('[name="password"]').value = '';
-            editAkun.classList.add('is-open');
-        }
-
-        document.querySelectorAll('[data-edit-account]').forEach((button) => {
-            button.addEventListener('click', () => openEdit(button));
-        });
-        document.querySelector('[data-close-edit-account]').addEventListener('click', () => {
-            editAkun.classList.remove('is-open');
-        });
-
-        @if ($errors->any())
-            @if (old('user_id'))
-                const editButton = Array.from(document.querySelectorAll('[data-edit-account]'))
-                    .find((button) => button.dataset.id === @json((string) old('user_id')));
-                if (editButton) {
-                    openEdit(editButton);
-                    editForm.querySelector('[name="nama"]').value = @json(old('nama'));
-                    editForm.querySelector('[name="email"]').value = @json(old('email'));
-                    editForm.querySelector('[name="role"]').value = @json(old('role'));
-                }
-            @else
-                buatakun.classList.add('is-open');
-            @endif
-        @endif
-    })();
-</script>
 
 @endsection

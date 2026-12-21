@@ -20,3 +20,4 @@ Chart.register(
 );
 
 window.Chart = Chart;
+window.dispatchEvent(new Event('chart:ready'));

@@ -184,6 +184,60 @@ document.addEventListener('submit', (event) => {
 document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
 
+    const target = event.target;
+    const openPopup = (popup) => {
+        document.querySelectorAll('.pop-up').forEach((item) => {
+            item.classList.remove('is-open');
+            item.setAttribute('aria-hidden', 'true');
+        });
+        if (!popup) return;
+        popup.classList.add('is-open');
+        popup.setAttribute('aria-hidden', 'false');
+    };
+
+    if (target.closest('[data-open-add-website]')) {
+        openPopup(document.getElementById('tambah'));
+    } else if (target.closest('#buat-akun-btn')) {
+        openPopup(document.getElementById('buat-akun'));
+    } else if (target.closest('[data-edit-website]')) {
+        const row = target.closest('[data-website-row]');
+        const form = document.querySelector('#edit form');
+        if (!row || !form) return;
+
+        const agency = form.querySelector('[name="instansi"]');
+        const agencyValue = row.dataset.websiteInstansi || '';
+        const websiteId = row.dataset.websiteId;
+        if (agencyValue && !Array.from(agency.options).some((option) => option.value === agencyValue)) {
+            agency.add(new Option(`${agencyValue} (data lama)`, agencyValue));
+        }
+        form.querySelector('[name="website_id"]').value = websiteId;
+        form.querySelector('[name="nama_website"]').value = row.dataset.websiteName || '';
+        agency.value = agencyValue;
+        form.querySelector('[name="url"]').value = row.dataset.websiteUrl || '';
+        form.action = form.dataset.updateUrlTemplate.replace('__WEBSITE_ID__', encodeURIComponent(websiteId));
+        openPopup(document.getElementById('edit'));
+    } else if (target.closest('[data-edit-account]')) {
+        const button = target.closest('[data-edit-account]');
+        const popup = document.getElementById('edit-akun');
+        const form = popup?.querySelector('form');
+        if (!form) return;
+
+        form.action = form.dataset.updateUrlTemplate.replace('__USER_ID__', encodeURIComponent(button.dataset.id));
+        form.querySelector('[name="user_id"]').value = button.dataset.id;
+        form.querySelector('[name="nama"]').value = button.dataset.name;
+        form.querySelector('[name="email"]').value = button.dataset.email;
+        form.querySelector('[name="role"]').value = button.dataset.role;
+        form.querySelector('[name="password"]').value = '';
+        openPopup(popup);
+    } else if (
+        target.closest('[data-close-popup]') ||
+        target.closest('[data-close-create-account]') ||
+        target.closest('[data-close-edit-account]')
+    ) {
+        target.closest('.pop-up')?.classList.remove('is-open');
+        target.closest('.pop-up')?.setAttribute('aria-hidden', 'true');
+    }
+
     const activeMenuLink = event.target.closest('.menu a.active');
     if (activeMenuLink) {
         event.preventDefault();
@@ -194,6 +248,12 @@ document.addEventListener('click', (event) => {
     if (event.target.closest('#checkAllProgressClose')) {
         checkProgress.container.hidden = true;
     }
+}, true);
+
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches('[data-confirm-account-delete]')) return;
+    if (!window.confirm('Yakin ingin menghapus akun ini?')) event.preventDefault();
 }, true);
 
 document.addEventListener('turbo:before-visit', () => {
