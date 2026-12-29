@@ -26,6 +26,7 @@
 
 <div class="card website-list-card">
 
+<div style="display: flex; width: 100%; background: blue;">
     @if (auth()->user()->canManageWebsites())
     <button type="button" class="btn" data-open-add-website>
         + Tambah Website
@@ -39,10 +40,10 @@
         placeholder="Cari website atau instansi...">
 
     @if (auth()->user()->hasRole('admin'))
-    <button type="button" class="delete" data-open-delete-all-websites>
+    <button type="button" class="delete" data-open-delete-all-websites style="float: right; color: cyan;">
         Hapus Semua Website
     </button>
-
+</div>
     <dialog
         class="delete-all-websites-dialog"
         id="deleteAllWebsitesDialog"

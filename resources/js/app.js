@@ -47,6 +47,7 @@ const checkProgress = {
     closeButton: null,
     running: false
 };
+const activeCheckBatchStorageKey = 'activeWebsiteCheckBatch';
 
 function getCheckProgressElements() {
     checkProgress.container = document.getElementById('checkAllProgress');
@@ -65,66 +66,28 @@ function updateCheckProgress(completed, total, message, detail = '') {
     checkProgress.container.querySelector('[data-progress-percent]').textContent = `${percentage}%`;
 }
 
-async function checkAllWebsites(form) {
-    if (checkProgress.running) return;
+function showCheckProgressError(error, form = null) {
+    getCheckProgressElements();
+    checkProgress.container.hidden = false;
+    checkProgress.container.dataset.state = 'error';
+    checkProgress.message.textContent = 'Pengecekan gagal.';
+    checkProgress.detail.textContent = error.message;
+    checkProgress.closeButton.hidden = false;
+    checkProgress.running = false;
+    const submitButton = form?.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = false;
+}
+
+async function pollCheckBatch(batch, statusUrl, form = null) {
+    if (checkProgress.running && !form) return;
 
     getCheckProgressElements();
     checkProgress.running = true;
     checkProgress.container.hidden = false;
     checkProgress.closeButton.hidden = true;
     checkProgress.container.dataset.state = 'running';
-    form.querySelector('button[type="submit"]').disabled = true;
-
-    let websites;
-    try {
-        websites = JSON.parse(form.dataset.websites);
-    } catch (error) {
-        checkProgress.running = false;
-        form.querySelector('button[type="submit"]').disabled = false;
-        throw new Error('Daftar website untuk pengecekan tidak valid.', { cause: error });
-    }
-
-    if (websites.length === 0) {
-        updateCheckProgress(0, 0, 'Tidak ada website aktif untuk diperiksa.');
-        checkProgress.container.dataset.state = 'error';
-        checkProgress.closeButton.hidden = false;
-        checkProgress.running = false;
-        form.querySelector('button[type="submit"]').disabled = false;
-        return;
-    }
-
-    updateCheckProgress(0, websites.length, 'Memulai pengecekan website...');
-    const response = await fetch(form.action, {
-        method: 'POST',
-        headers: {
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': form.dataset.csrfToken
-        },
-        body: new FormData(form)
-    });
-
-    if (response.redirected) {
-        throw new Error('Sesi login berakhir. Silakan masuk kembali.');
-    }
-    if (!response.ok) {
-        throw new Error(`Pengecekan gagal dimulai (HTTP ${response.status}).`);
-    }
-
-    let batch = await response.json();
-    if (!batch.batch_id) {
-        updateCheckProgress(0, 0, 'Tidak ada website aktif untuk diperiksa.');
-        checkProgress.container.dataset.state = 'error';
-        checkProgress.closeButton.hidden = false;
-        checkProgress.running = false;
-        form.querySelector('button[type="submit"]').disabled = false;
-        return;
-    }
-
-    const statusUrl = form.dataset.checkStatusUrlTemplate.replace(
-        '__BATCH_ID__',
-        encodeURIComponent(batch.batch_id)
-    );
-
+    const submitButton = form?.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
     while (batch.status !== 'complete' && batch.status !== 'cancelled') {
         updateCheckProgress(
             batch.processed_jobs,
@@ -160,8 +123,102 @@ async function checkAllWebsites(form) {
     checkProgress.container.dataset.state = failed > 0 || !finished ? 'error' : 'complete';
     checkProgress.closeButton.hidden = false;
     checkProgress.running = false;
-    form.querySelector('button[type="submit"]').disabled = false;
+    sessionStorage.removeItem(activeCheckBatchStorageKey);
+    if (submitButton) submitButton.disabled = false;
     turboCache.clear();
+}
+
+async function checkAllWebsites(form) {
+    if (checkProgress.running) return;
+
+    getCheckProgressElements();
+    checkProgress.running = true;
+    checkProgress.container.hidden = false;
+    checkProgress.closeButton.hidden = true;
+    checkProgress.container.dataset.state = 'running';
+    const submitButton = form.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+
+    let websites;
+    try {
+        websites = JSON.parse(form.dataset.websites);
+    } catch (error) {
+        submitButton.disabled = false;
+        throw new Error('Daftar website untuk pengecekan tidak valid.', { cause: error });
+    }
+
+    if (websites.length === 0) {
+        updateCheckProgress(0, 0, 'Tidak ada website aktif untuk diperiksa.');
+        checkProgress.container.dataset.state = 'error';
+        checkProgress.closeButton.hidden = false;
+        checkProgress.running = false;
+        submitButton.disabled = false;
+        return;
+    }
+
+    updateCheckProgress(0, websites.length, 'Memulai pengecekan website...');
+    const response = await fetch(form.action, {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': form.dataset.csrfToken
+        },
+        body: new FormData(form)
+    });
+
+    if (response.redirected) {
+        throw new Error('Sesi login berakhir. Silakan masuk kembali.');
+    }
+    if (!response.ok) {
+        throw new Error(`Pengecekan gagal dimulai (HTTP ${response.status}).`);
+    }
+
+    const batch = await response.json();
+    if (!batch.batch_id) {
+        updateCheckProgress(0, 0, 'Tidak ada website aktif untuk diperiksa.');
+        checkProgress.container.dataset.state = 'error';
+        checkProgress.closeButton.hidden = false;
+        checkProgress.running = false;
+        submitButton.disabled = false;
+        return;
+    }
+
+    sessionStorage.setItem(activeCheckBatchStorageKey, JSON.stringify({
+        batchId: batch.batch_id,
+        totalJobs: batch.total_jobs
+    }));
+    const statusUrl = form.dataset.checkStatusUrlTemplate.replace(
+        '__BATCH_ID__',
+        encodeURIComponent(batch.batch_id)
+    );
+    await pollCheckBatch(batch, statusUrl, form);
+}
+
+function resumeActiveCheckBatch() {
+    if (checkProgress.running) return;
+
+    const storedBatch = sessionStorage.getItem(activeCheckBatchStorageKey);
+    if (!storedBatch) return;
+
+    try {
+        const { batchId, totalJobs } = JSON.parse(storedBatch);
+        if (typeof batchId !== 'string' || !batchId) {
+            throw new Error('Data batch pengecekan tidak valid.');
+        }
+
+        getCheckProgressElements();
+        const statusUrl = checkProgress.container.dataset.statusUrlTemplate.replace(
+            '__BATCH_ID__',
+            encodeURIComponent(batchId)
+        );
+        pollCheckBatch({
+            status: 'running',
+            processed_jobs: 0,
+            total_jobs: Number(totalJobs) || 0
+        }, statusUrl).catch(showCheckProgressError);
+    } catch (error) {
+        showCheckProgressError(error);
+    }
 }
 
 document.addEventListener('submit', (event) => {
@@ -170,16 +227,12 @@ document.addEventListener('submit', (event) => {
 
     event.preventDefault();
     checkAllWebsites(form).catch((error) => {
-        getCheckProgressElements();
-        checkProgress.container.hidden = false;
-        checkProgress.container.dataset.state = 'error';
-        checkProgress.message.textContent = 'Pengecekan gagal.';
-        checkProgress.detail.textContent = error.message;
-        checkProgress.closeButton.hidden = false;
-        checkProgress.running = false;
-        form.querySelector('button[type="submit"]').disabled = false;
+        showCheckProgressError(error, form);
     });
 }, true);
+
+document.addEventListener('DOMContentLoaded', resumeActiveCheckBatch, { once: true });
+document.addEventListener('turbo:load', resumeActiveCheckBatch);
 
 document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;

@@ -60,6 +60,10 @@ class MonitoringCheckTest extends TestCase
             ->assertSee(
                 'data-check-status-url-template="'.route('monitoring.realtime.status', ['batchId' => '__BATCH_ID__']).'"',
                 false
+            )
+            ->assertSee(
+                'data-status-url-template="'.route('monitoring.realtime.status', ['batchId' => '__BATCH_ID__']).'"',
+                false
             );
 
         $response = $this->withHeader('Sec-Fetch-Site', 'same-origin')

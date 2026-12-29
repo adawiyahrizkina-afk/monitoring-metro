@@ -81,7 +81,13 @@
 
 <body>
 
-    <section id="checkAllProgress" class="check-all-progress" data-turbo-permanent hidden aria-live="polite">
+    <section
+        id="checkAllProgress"
+        class="check-all-progress"
+        data-turbo-permanent
+        data-status-url-template="{{ route('monitoring.realtime.status', ['batchId' => '__BATCH_ID__']) }}"
+        hidden
+        aria-live="polite">
         <div class="check-all-progress-heading">
             <strong>Pengecekan Website</strong>
             <span data-progress-percent>0%</span>
